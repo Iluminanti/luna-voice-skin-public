@@ -1,0 +1,292 @@
+package local.luna;
+
+import android.content.Context;
+import android.os.SystemClock;
+import android.view.View;
+import java.util.Collections;
+import java.util.Map;
+import me.jxl.kiosk.plugins.KioskPlugin;
+import me.jxl.kiosk.plugins.KsTheme;
+import me.jxl.kiosk.plugins.OverlayFactory;
+import me.jxl.kiosk.plugins.OverlaySpec;
+import me.jxl.kiosk.plugins.PluginHost;
+
+public final class LunaPlugin implements KioskPlugin {
+    private static final String KEY = "luna";
+    private static final String[] EVENTS = {
+        "voice.state", "voice.overlay", "voice.text", "voice.appearance", "voice.level"
+    };
+    private PluginHost host;
+    private String fontPath;
+    private boolean selected;
+    private boolean following;
+    private int generation;
+    private int selectionRevision, overlayRevision, phaseRevision, textRevision, appearanceRevision;
+    private String mode = "hidden", drawn = "hidden", phase = "idle";
+    private long openedAt, phaseAt, rxMillis, txMillis, processMillis = -1;
+    private String command = "", answer = "", tool = "", theme = "auto";
+    private boolean streaming, reactive = true;
+    private float textScale = 1, background = 1, level = -1;
+    private int rx = -1, tx = -1;
+    private volatile Frame frame = new Frame(this);
+
+    @Override public synchronized void start(PluginHost pluginHost, Map<String, Object> settings) {
+        host = pluginHost;
+        generation++;
+        fontPath = host.assetPath("antonio.ttf");
+        host.subscribe("voice.skin");
+        readState();
+    }
+
+    private void readState() {
+        int session = generation, selectedRevision = selectionRevision;
+        int visibilityRevision = overlayRevision, stateRevision = phaseRevision;
+        host.executeCommand("getVoiceState", Collections.emptyMap(), (ok, data, error) -> {
+            synchronized (this) {
+                if (host == null || session != generation || !ok || !(data instanceof Map)) return;
+                Map<?, ?> state = (Map<?, ?>) data;
+                if (selectedRevision == selectionRevision) select(Boolean.TRUE.equals(state.get("skinSelected")));
+                if (selected) {
+                    if (stateRevision == phaseRevision) setPhase(text(state.get("state")));
+                    if (visibilityRevision == overlayRevision) setMode(text(state.get("overlay")));
+                }
+                update();
+            }
+        });
+    }
+
+    private void select(boolean next) {
+        selected = next;
+        if (next == following) return;
+        following = next;
+        for (String event : EVENTS) {
+            if (next) host.subscribe(event);
+            else host.unsubscribe(event);
+        }
+        if (next) {
+            readAppearance();
+        } else {
+            overlayRevision++;
+            phaseRevision++;
+            appearanceRevision++;
+            setMode("hidden");
+            setPhase("idle");
+        }
+    }
+
+    private void readAppearance() {
+        int session = generation, revision = appearanceRevision;
+        host.executeCommand("getVoiceAppearance", Collections.emptyMap(), (ok, data, error) -> {
+            synchronized (this) {
+                if (host != null && selected && session == generation && revision == appearanceRevision
+                        && ok && data instanceof Map) {
+                    applyAppearance((Map<?, ?>) data);
+                    publish();
+                }
+            }
+        });
+    }
+
+    private void readText() {
+        int session = generation, revision = textRevision;
+        host.executeCommand("getVoiceText", Collections.emptyMap(), (ok, data, error) -> {
+            synchronized (this) {
+                if (host != null && selected && visible() && session == generation && revision == textRevision
+                        && ok && data instanceof Map) {
+                    applyText((Map<?, ?>) data);
+                    publish();
+                }
+            }
+        });
+    }
+
+    @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
+        if (host == null) return;
+        if ("ks.voice.skin".equals(event)) {
+            boolean wasSelected = selected;
+            selectionRevision++;
+            select(Boolean.TRUE.equals(payload.get("selected")));
+            if (selected && !wasSelected) readState();
+            update();
+            return;
+        }
+        if (!selected) return;
+
+        switch (event) {
+            case "ks.voice.state":
+                phaseRevision++;
+                setPhase(text(payload.get("state")));
+                break;
+            case "ks.voice.overlay":
+                overlayRevision++;
+                setMode(text(payload.get("overlay")));
+                break;
+            case "ks.voice.text":
+                textRevision++;
+                if (visible()) applyText(payload);
+                break;
+            case "ks.voice.appearance":
+                appearanceRevision++;
+                applyAppearance(payload);
+                break;
+            case "ks.voice.level":
+                Object sample = payload.get("level");
+                if (visible() && reactive && sample instanceof Number) {
+                    float value = ((Number) sample).floatValue();
+                    if (Float.isFinite(value)) {
+                        level = clamp(value, 0, 1);
+                        if ("listening".equals(phase)) rx = Math.max(rx, Math.round(level * 100));
+                        if ("responding".equals(phase)) tx = Math.max(tx, Math.round(level * 100));
+                    }
+                }
+                break;
+            default:
+                return;
+        }
+        update();
+    }
+
+    private boolean visible() { return !"hidden".equals(mode); }
+
+    private void setMode(String next) {
+        if (!"full".equals(next) && !"docked".equals(next)) next = "hidden";
+        if (next.equals(mode)) return;
+        boolean wasVisible = visible();
+        mode = next;
+        if (wasVisible != visible()) {
+            textRevision++;
+            command = answer = tool = "";
+            streaming = false;
+            rx = tx = -1;
+            rxMillis = txMillis = 0;
+            processMillis = -1;
+            level = -1;
+            if (visible()) {
+                openedAt = SystemClock.uptimeMillis();
+                phaseAt = openedAt;
+                readText();
+            } else {
+                setPhase("idle");
+            }
+        }
+    }
+
+    private void setPhase(String next) {
+        if (next.equals(phase)) return;
+        long now = SystemClock.uptimeMillis();
+        if (visible() && phaseAt > 0) {
+            long duration = Math.max(0, now - phaseAt);
+            if ("listening".equals(phase)) rxMillis += duration;
+            if ("responding".equals(phase)) txMillis += duration;
+            if ("processing".equals(phase)) processMillis = duration;
+        }
+        phase = next;
+        phaseAt = now;
+        level = -1;
+    }
+
+    private void applyAppearance(Map<?, ?> settings) {
+        theme = text(settings.get("theme"));
+        textScale = clamp(number(settings.get("textScale"), 1), .5f, 2);
+        background = clamp(number(settings.get("background"), 1), 0, 1);
+        reactive = !Boolean.FALSE.equals(settings.get("reactive"));
+        if (!reactive) level = -1;
+    }
+
+    private void applyText(Map<?, ?> words) {
+        command = text(words.get("command"));
+        answer = text(words.get("answer"));
+        Object tools = words.get("tools");
+        tool = "";
+        if (tools instanceof java.util.List) {
+            java.util.List<?> lines = (java.util.List<?>) tools;
+            if (!lines.isEmpty()) tool = text(lines.get(lines.size() - 1));
+        }
+        streaming = Boolean.TRUE.equals(words.get("streaming"));
+    }
+
+    private void publish() { frame = new Frame(this); }
+
+    private void update() {
+        publish();
+        String next = selected ? mode : "hidden";
+        if (next.equals(drawn)) return;
+        boolean switching = !"hidden".equals(drawn) && !"hidden".equals(next);
+        drawn = next;
+        if ("hidden".equals(next)) {
+            host.hideOverlay(KEY);
+            return;
+        }
+        boolean docked = "docked".equals(next);
+        String asset = fontPath;
+        OverlaySpec spec = docked ? OverlaySpec.at(OverlaySpec.BOTTOM).size(500, 140).inset(16)
+                                   : OverlaySpec.fullScreen();
+        spec.onTop(true).touchable(false).closeOnBack(false)
+            .enter(switching ? OverlaySpec.NONE : OverlaySpec.FADE).exit(OverlaySpec.FADE).transitionDuration(280);
+        host.showOverlay(KEY, spec, new OverlayFactory() {
+            @Override public View create(Context context, KsTheme theme) {
+                return new LunaView(context, () -> frame, asset, docked, theme.isDark());
+            }
+
+            @Override public void onThemeChanged(View view, KsTheme theme) {
+                ((LunaView) view).setDarkTheme(theme.isDark());
+            }
+        });
+    }
+
+    @Override public synchronized void stop() {
+        host = null;
+        generation++;
+        selected = following = false;
+        mode = drawn = "hidden";
+        phase = "idle";
+        command = answer = tool = "";
+        streaming = false;
+        theme = "auto";
+        textScale = background = 1;
+        reactive = true;
+        level = -1;
+        rx = tx = -1;
+        publish();
+    }
+
+    @Override public void configure(Map<String, Object> settings) { }
+    @Override public void execute(String command, Map<String, Object> arguments) { }
+
+    private static String text(Object value) { return value instanceof String ? (String) value : ""; }
+    private static float number(Object value, float fallback) {
+        if (!(value instanceof Number)) return fallback;
+        float result = ((Number) value).floatValue();
+        return Float.isFinite(result) ? result : fallback;
+    }
+    static float clamp(float value, float low, float high) { return Math.max(low, Math.min(high, value)); }
+
+    static final class Frame {
+        final String mode, phase, command, answer, tool, theme;
+        final boolean streaming, reactive;
+        final float level, textScale, background;
+        final int rx, tx;
+        final long openedAt, phaseAt, rxMillis, txMillis, processMillis;
+
+        Frame(LunaPlugin plugin) {
+            mode = plugin.mode;
+            phase = plugin.phase;
+            command = plugin.command;
+            answer = plugin.answer;
+            tool = plugin.tool;
+            theme = plugin.theme;
+            streaming = plugin.streaming;
+            reactive = plugin.reactive;
+            level = plugin.level;
+            textScale = plugin.textScale;
+            background = plugin.background;
+            rx = plugin.rx;
+            tx = plugin.tx;
+            openedAt = plugin.openedAt;
+            phaseAt = plugin.phaseAt;
+            rxMillis = plugin.rxMillis;
+            txMillis = plugin.txMillis;
+            processMillis = plugin.processMillis;
+        }
+    }
+}

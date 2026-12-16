@@ -1,0 +1,104 @@
+package local.luna;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
+import me.jxl.kiosk.plugins.OverlaySpec;
+import me.jxl.kiosk.plugins.PluginHost;
+
+public final class VoiceLifecycleCheck {
+    private final LunaPlugin plugin = new LunaPlugin();
+    private final Map<String, Queue<PluginHost.CommandCallback>> requests = new HashMap<>();
+    private final Set<String> subscriptions = new HashSet<>();
+    private OverlaySpec spec;
+    private int shown, hidden;
+
+    public static void main(String[] args) throws Exception { new VoiceLifecycleCheck().run(); }
+
+    private void run() throws Exception {
+        PluginHost host = (PluginHost) Proxy.newProxyInstance(getClass().getClassLoader(),
+            new Class<?>[] {PluginHost.class}, (proxy, method, args) -> {
+                switch (method.getName()) {
+                    case "assetPath": return "antonio.ttf";
+                    case "subscribe": subscriptions.add((String) args[0]); return null;
+                    case "unsubscribe": subscriptions.remove(args[0]); return null;
+                    case "executeCommand":
+                        requests.computeIfAbsent((String) args[0], k -> new ArrayDeque<>())
+                            .add((PluginHost.CommandCallback) args[2]);
+                        return null;
+                    case "showOverlay": spec = (OverlaySpec) args[1]; shown++; return null;
+                    case "hideOverlay": hidden++; return null;
+                    default: throw new AssertionError(method.getName());
+                }
+            });
+        plugin.start(host, Collections.emptyMap());
+        require(subscriptions.equals(Collections.singleton("voice.skin")), "unselected skin is quiet");
+        event("skin", "selected", true);
+        event("overlay", "overlay", "full");
+        event("state", "state", "listening");
+        event("text", "command", "Rozsvítíš v ateliéru?", "answer", "", "streaming", false);
+        event("level", "level", .82);
+        response("getVoiceState", "skinSelected", false, "overlay", "hidden", "state", "idle");
+        response("getVoiceState", "skinSelected", true, "overlay", "hidden", "state", "idle");
+        response("getVoiceText", "command", "stale snapshot");
+        require(shown == 1 && hidden == 0 && !spec.touchable() && !spec.closeOnBack()
+            && OverlaySpec.LAYER_TOP.equals(spec.layer()) && spec.width() == OverlaySpec.FILL, "full overlay spec");
+        require(frame().rx == 82 && frame().phase.equals("listening")
+            && frame().command.equals("Rozsvítíš v ateliéru?"), "new events win over snapshots");
+        event("state", "state", "processing");
+        require(frame().level < 0 && frame().rx == 82, "phase clears instantaneous level only");
+        event("state", "state", "responding");
+        require(frame().processMillis >= 0 && frame().rxMillis >= 0, "completed phase timing recorded");
+        event("text", "answer", "Hotovo.", "streaming", true);
+        event("level", "level", .36);
+        event("overlay", "overlay", "docked");
+        require(shown == 2 && OverlaySpec.BOTTOM.equals(spec.anchor()) && OverlaySpec.NONE.equals(spec.enter())
+            && frame().tx == 36 && frame().answer.equals("Hotovo."), "docked switch preserves turn");
+        event("appearance", "reactive", false, "theme", "light", "textScale", 1.4);
+        response("getVoiceAppearance", "reactive", true, "theme", "dark");
+        event("level", "level", .88);
+        require(frame().tx == 36 && frame().level < 0 && !frame().reactive && frame().theme.equals("light"),
+            "reactive setting wins over older snapshot and ignores samples");
+        event("state", "state", "idle");
+        require(hidden == 0 && frame().answer.equals("Hotovo."), "idle keeps the answer visible");
+        event("overlay", "overlay", "hidden");
+        require(hidden == 1 && frame().answer.isEmpty(), "dismissal clears conversation text");
+        event("overlay", "overlay", "full");
+        require(frame().rx < 0 && frame().tx < 0 && frame().rxMillis == 0
+            && frame().txMillis == 0 && frame().processMillis < 0, "telemetry restarts per turn");
+        event("skin", "selected", false);
+        response("getVoiceText", "answer", "stale");
+        require(subscriptions.equals(Collections.singleton("voice.skin")) &&
+            frame().mode.equals("hidden") && frame().answer.isEmpty(), "deselection releases all turn data");
+        plugin.stop();
+        System.out.println("LUNA voice lifecycle passed");
+    }
+
+    private void event(String name, Object... fields) throws Exception { plugin.onEvent("ks.voice." + name, payload(fields)); }
+
+    private void response(String key, Object... fields) {
+        requests.get(key).remove().onResult(true, payload(fields), null);
+    }
+
+    private LunaPlugin.Frame frame() throws Exception {
+        Field field = LunaPlugin.class.getDeclaredField("frame");
+        field.setAccessible(true);
+        return (LunaPlugin.Frame) field.get(plugin);
+    }
+
+    private static Map<String, Object> payload(Object[] fields) {
+        Map<String, Object> values = new HashMap<>();
+        for (int i = 0; i < fields.length; i += 2) values.put((String) fields[i], fields[i + 1]);
+        return values;
+    }
+
+    private static void require(boolean passed, String label) {
+        if (!passed) throw new AssertionError(label);
+    }
+}
