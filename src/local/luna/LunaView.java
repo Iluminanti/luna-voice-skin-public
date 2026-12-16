@@ -116,7 +116,7 @@ final class LunaView extends View {
         float foot = h - clamp(h * .046f, 16, 58) - 25;
         float dialColumn = Math.max(60, width * .28f);
         float dial = Math.min(dialColumn, compact ? 62 : clamp(h * .24f, 64, 230));
-        float labelSize = clamp(w * .0165f, 10, 14) * f.textScale;
+        float labelSize = clamp(w * .020f, 11, 18) * f.textScale;
         float heading = Math.max(labelSize * 1.65f, compact ? 21 : clamp(h * .045f, 25, 50));
         float tableHeight = Math.min(Math.max(dial + 14, heading + labelSize * 2.4f),
             Math.max(heading + 24, foot - y - dialogSize - 48));
@@ -193,24 +193,27 @@ final class LunaView extends View {
         }
         line(c, x, top, x, bottom, grid, 1);
         float inset = clamp(width * .09f, 6, 18);
-        float size = Math.min(labelSize * 1.85f, (width - inset * 1.5f) / 3.05f);
-        y -= Math.min(labelSize * .65f, (bottom - top) * .10f);
-        caption(c, label, x + inset, y - size * .5f,
-            Math.min(labelSize * .85f, (width - inset * 1.5f) / 6), active ? signal(f) : secondary,
-            Paint.Align.LEFT, true);
+        float availableWidth = Math.max(1, width - inset * 2);
+        float cellHeight = Math.max(1, bottom - top);
+        float captionSize = Math.min(labelSize, Math.min(availableWidth / 5.2f, cellHeight * .11f));
+        float valueSize = Math.min(labelSize * 2.2f, Math.min(availableWidth / 3.8f, cellHeight * .21f));
+        float detailSize = Math.min(labelSize * .95f, Math.min(availableWidth / 5.2f, cellHeight * .10f));
+        float detailValueSize = Math.min(labelSize * 1.35f, Math.min(availableWidth / 3.8f, cellHeight * .15f));
+        caption(c, label, x + inset, top + cellHeight * .22f, captionSize,
+            active ? signal(f) : secondary, Paint.Align.LEFT, true);
         paint.setTypeface(Typeface.MONOSPACE);
-        paint.setTextSize(size);
+        paint.setTextSize(valueSize);
         paint.setTextAlign(Paint.Align.LEFT);
         fill(active ? signal(f) : primary);
-        c.drawText(value, x + inset, y + size * .72f, paint);
-        if (bottom - top > labelSize * 4.3f) {
-            float detailY = Math.min(bottom - labelSize * 1.65f, y + size * 1.15f);
-            caption(c, detail, x + inset, detailY, labelSize * .75f,
-                alpha(active ? signal(f) : secondary, .75f), Paint.Align.LEFT, true);
+        c.drawText(value, x + inset, top + cellHeight * .41f - (paint.ascent() + paint.descent()) / 2, paint);
+        if (cellHeight > labelSize * 4.3f) {
+            caption(c, detail, x + inset, top + cellHeight * .67f, detailSize,
+                alpha(active ? signal(f) : secondary, .8f), Paint.Align.LEFT, true);
             paint.setTypeface(Typeface.MONOSPACE);
-            paint.setTextSize(Math.min(labelSize * 1.1f, (width - inset * 1.5f) / 4));
-            fill(alpha(active ? signal(f) : primary, .7f));
-            c.drawText(detailValue, x + inset, detailY + labelSize * 1.35f, paint);
+            paint.setTextSize(detailValueSize);
+            fill(alpha(active ? signal(f) : primary, .75f));
+            c.drawText(detailValue, x + inset,
+                top + cellHeight * .83f - (paint.ascent() + paint.descent()) / 2, paint);
         }
     }
 
@@ -282,7 +285,7 @@ final class LunaView extends View {
         float y = top;
         c.save();
         c.clipRect(x, top, x + w, bottom);
-        labelSize *= .8f;
+        labelSize *= .9f;
         if (!f.command.isEmpty()) {
             caption(c, "VOICE INPUT", x, y + labelSize / 2, labelSize, alpha(received, .76f), Paint.Align.LEFT, true);
             y += labelSize + 6;

@@ -945,8 +945,8 @@
   const show = () => receive('voice.overlay', {overlay: 'full'});
   const close = () => receive('voice.overlay', {overlay: 'hidden'});
   const state = value => receive('voice.state', {state: value});
-  const question = 'Computer, what’s the temperature in the living room?';
-  const reply = 'The living room is currently 21.8 degrees.';
+  const question = 'Computer, what’s the temperature in the atelier?';
+  const reply = 'The atelier is currently 21.8 degrees.';
   const words = (value, streaming = false) => receive('voice.text', {command: question, answer: value, streaming});
 
   function showPreview() {
@@ -981,7 +981,7 @@
       return;
     }
     at(2400, () => { state('processing'); words(''); });
-    at(3950, () => { state('responding'); words('The living room is currently', true); });
+    at(3950, () => { state('responding'); words('The atelier is currently', true); });
     at(4450, () => words(reply));
     if (mode === 'turn') {
       const levels = [.21, .53, .78, .44, .16, .37, .64, .29, .12, 0];

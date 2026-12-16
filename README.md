@@ -16,7 +16,16 @@
 
 LUNA is a native voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
 
-**Status: work in progress.** This is the v1.1.2 source snapshot. Native Android rendering and visual parity with the browser preview have not been verified on the target tablet. The browser preview is a separate design fixture, not a recording of the Android plugin. There is no public ready-to-install release in this repository.
+**Status: work in progress.** Version 1.1.3 improves telemetry sizing and spacing based on a tablet screenshot. Its latest layout and long-answer pagination still need visual testing on the target tablet. The browser preview is a separate design fixture, not a recording of the Android plugin.
+
+## Install and update in Kiosk Satellite
+
+1. Enable plugins in **Settings → Plugin Manager** or Remote Admin.
+2. Choose **Add plugin**, enter `https://github.com/Iluminanti/luna-voice-skin-public` and choose **Preview**.
+3. Review the plugin and choose **Trust and install**. Enable it and select **LUNA Voice Skin** for the assistant under **Voice Satellite → Appearance**.
+4. For later versions, use the update button on the plugin entry. Kiosk Satellite checks releases and asks you to review an update before installing it.
+
+If a developer ZIP is already installed, Kiosk may require removing that local installation before switching to the repository. Removing a plugin deletes its settings; review and save any settings before doing so.
 
 ## Try the design
 
@@ -33,7 +42,9 @@ scripts/test.sh
 
 The build script fetches the official Kiosk Satellite plugin SDK at a pinned revision, or uses `KIOSK_PLUGIN_SDK` if set to a checkout at that exact revision. It creates a Developer Tools ZIP and checksum in `dist/`; the test script uses the generated SDK JAR and simulates the plugin lifecycle. The tests do not verify Android rendering or answer pagination. Before building modified code, increment the manifest version so an existing package is not overwritten.
 
-For a test installation, verify the ZIP checksum, then use **Plugin Manager → Developer Tools → Install from ZIP** in Kiosk Satellite. Enable it and choose **LUNA Voice Skin** under the desired assistant’s appearance settings. To undo, select the previous skin or disable the plugin.
+For developer testing, verify the ZIP checksum and use **Plugin Manager → Developer Tools → Install from ZIP**. Local ZIP installations do not receive repository update checks. To revert, select the previous skin or disable the plugin.
+
+Releases are built and uploaded by GitHub Actions from the release tag. The workflow uses the pinned official SDK, builds the ZIP and runs the lifecycle test before uploading the ZIP, checksum and generated manifest. A published stable release is required for repository installation; prereleases are not discovered by Kiosk Satellite.
 
 ## How it works
 

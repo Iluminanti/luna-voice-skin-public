@@ -1,0 +1,44 @@
+name: Release plugin
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require an existing release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_TYPE" = tag
+          gh release view "$GITHUB_REF_NAME"
+      - uses: actions/checkout@v4
+        with:
+          repository: jxlarrea/kiosk-satellite-plugins
+          ref: 2d9a2fd9fa66c7a82c3d83ae6658c2f3afe431dc
+          path: .kiosk-sdk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Check release version
+        run: |
+          python3 -c 'import json, os; assert json.load(open("kiosk-satellite-plugin.json"))["version"] == os.environ["GITHUB_REF_NAME"].removeprefix("v")'
+      - name: Build and test
+        env:
+          KIOSK_PLUGIN_SDK: ${{ github.workspace }}/.kiosk-sdk
+        run: |
+          scripts/build.sh
+          scripts/test.sh
+      - name: Attach plugin assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.zip.sha256 dist/kiosk-satellite-plugin.json
