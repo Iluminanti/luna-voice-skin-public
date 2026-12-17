@@ -1,19 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "luna-voice-skin",
-  "name": "LUNA Voice Skin (WebView test)",
-  "version": "1.1.17",
+  "name": "LUNA Voice Skin",
+  "version": "1.1.18",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
-  "entryClass": "local.luna.LunaWebPlugin",
-  "description": "Experimental WebView rendering of the LUNA communications console.",
+  "entryClass": "local.luna.LunaPlugin",
+  "description": "A Starfleet-inspired communications console for Voice Satellite.",
   "author": "Iluminanti",
   "license": "UNLICENSED",
-  "capabilities": [
-    "overlay",
-    "host.read",
-    "voice.skin",
-    "voice.text"
-  ]
+  "capabilities": ["overlay", "host.read", "voice.skin", "voice.text"]
 }

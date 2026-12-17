@@ -10,7 +10,27 @@ final class RadarMotion {
     private long last = -1, phaseStarted, speechStarted = -1, responseStarted = -1, commandStarted = -1, tailStarted = -1, switchStarted = -1;
     private String phase = "";
     private float envelope, rate = 1, outer, reverse, inner, rx = .75f, tx = .75f, thinking, rxCell, txCell;
+    private float outerPeriod = 18000, reversePeriod = 28000, innerPeriod = 12000, driftOffset;
     private boolean speechShown, voiceSeen;
+
+    void startSession(long seed) {
+        java.util.Random random = new java.util.Random(seed);
+        outerPeriod = 17000 + random.nextFloat() * 4000;
+        outer = random.nextFloat() * 360;
+        reversePeriod = 26000 + random.nextFloat() * 6000;
+        reverse = -random.nextFloat() * 360;
+        innerPeriod = 11000 + random.nextFloat() * 3000;
+        inner = random.nextFloat() * 360;
+        driftOffset = random.nextFloat() * 18000;
+        last = -1;
+        phaseStarted = 0;
+        phase = "";
+        speechStarted = responseStarted = commandStarted = tailStarted = switchStarted = -1;
+        envelope = thinking = rxCell = txCell = 0;
+        rate = 1;
+        rx = tx = .75f;
+        speechShown = voiceSeen = false;
+    }
 
     void step(long now, String next, float level, boolean reactive, boolean animate) {
         if (last < 0) { last = now; phaseStarted = now; }
@@ -50,9 +70,9 @@ final class RadarMotion {
             thinking += (("processing".equals(next) ? 1f : 0f) - thinking) * approach(dt, 180);
             rxCell += (("listening".equals(next) ? 1f : 0f) - rxCell) * approach(dt, 100);
             txCell += (("responding".equals(next) ? 1f : 0f) - txCell) * approach(dt, 100);
-            outer = wrap(outer + dt * 360f / 18000f * rate);
-            reverse = wrap(reverse - dt * 360f / 28000f * rate);
-            inner = wrap(inner + dt * 360f / 12000f * rate);
+            outer = wrap(outer + dt * 360f / outerPeriod * rate);
+            reverse = wrap(reverse - dt * 360f / reversePeriod * rate);
+            inner = wrap(inner + dt * 360f / innerPeriod * rate);
         } else {
             rx = targetRx;
             tx = targetTx;
@@ -68,6 +88,7 @@ final class RadarMotion {
     float outer() { return outer; }
     float reverse() { return reverse; }
     float inner() { return inner; }
+    float driftOffset() { return driftOffset; }
     float thinking() { return thinking; }
     float rxCell() { return rxCell; }
     float txCell() { return txCell; }

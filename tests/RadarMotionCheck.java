@@ -50,6 +50,20 @@ public final class RadarMotionCheck {
         orbit.step(0, "responding", 0, true, true);
         for (int i = 1; i <= 100; i++) orbit.step(i * 100, "responding", 0, true, true);
         require(Math.abs(orbit.outer() - 200) < .1f, "outer orbit uses 18 second period");
+        RadarMotion first = new RadarMotion(), second = new RadarMotion();
+        first.startSession(1777); second.startSession(1777);
+        require(first.outer() == second.outer() && first.reverse() == second.reverse()
+            && first.inner() == second.inner(), "seeded sessions use repeatable independent offsets");
+        float initialOuter = first.outer(), initialReverse = first.reverse();
+        first.step(0, "listening", .2f, true, true);
+        first.step(100, "processing", .2f, true, true);
+        float outerTravel = (first.outer() - initialOuter + 360) % 360;
+        float reverseTravel = (initialReverse - first.reverse() + 360) % 360;
+        require(outerTravel > 1.6f && outerTravel < 2.2f, "outer orbit uses approved 17–21 s range");
+        require(reverseTravel > .9f && reverseTravel < 1.5f, "reverse orbit uses approved 26–32 s range");
+        first.startSession(1777);
+        require(first.speechElapsed(200) == Long.MAX_VALUE && first.switchElapsed(200) == Long.MAX_VALUE,
+            "new session clears event cues");
         System.out.println("LUNA radar timing and geometry passed");
     }
     private static boolean visible(float[] pattern, float position) {

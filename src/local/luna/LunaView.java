@@ -32,6 +32,7 @@ final class LunaView extends View {
     private LunaPlugin.Frame retained;
     private float envelope;
     private final RadarMotion radarMotion = new RadarMotion();
+    private long radarSession = Long.MIN_VALUE;
     private static final float[] RX_OUTER = {23, 7, 11, 8, 9, 42};
     private static final float[] THINK_OUTER = {32, 7, 19, 9, 24, 9};
     private static final float[] PASSIVE_OUTER = {30, 6, 24, 4, 2, 5, 16, 5, 3, 5};
@@ -66,6 +67,10 @@ final class LunaView extends View {
         boolean visible = (docked ? DOCKED : FULL).equals(current.mode);
         if (visible) retained = current;
         if (retained == null) return;
+        if (retained.openedAt != radarSession) {
+            radarSession = retained.openedAt;
+            radarMotion.startSession(radarSession);
+        }
         long now = SystemClock.uptimeMillis();
         animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
         radarMotion.step(now, retained.phase, Math.max(0, retained.level), retained.reactive, animate);
@@ -104,8 +109,9 @@ final class LunaView extends View {
         float header = clamp(h * .05f, 28, 54);
         drawMasthead(c, left, right, y + header / 2, f.textScale, width);
         y += header + (compact ? 6 : clamp(h * .022f, 8, 26));
-        float title = clamp(Math.min(w * .045f, h * .053f), 18, 48);
-        float titleSize = Math.min(title * f.textScale, width / 8.3f);
+        // LCARS ACCESS is 49 px on the dashboard's 800 px design canvas.
+        float title = clamp(w * .06125f, 18, 49);
+        float titleSize = Math.min(title * f.textScale, width / 7.5f);
         float subtitle = clamp(w * .0175f, 10, 15) * f.textScale;
         float titleHeight = boldTextHeight(titleSize);
         float subtitleHeight = boldTextHeight(subtitle);
@@ -125,13 +131,14 @@ final class LunaView extends View {
 
         float dialogSize = (compact ? 19 : clamp(Math.min(w * .0515f, h * .06f), 20, 48)) * f.textScale;
         float foot = h - clamp(h * .046f, 16, 58) - 25;
-        float dialColumn = Math.max(60, width * .28f);
-        float dial = Math.min(dialColumn, compact ? 62 : clamp(h * .24f, 64, 230));
+        // Match --link-columns from the approved HTML and keep the chart square.
+        float dialColumn = Math.max(60, Math.min(width * .28f, clamp(h * .24f, 90, 204)));
         float labelSize = clamp(w * .020f, 11, 18) * f.textScale;
         float heading = Math.max(labelSize * 1.65f, compact ? 21 : clamp(h * .045f, 25, 50));
-        float tableHeight = Math.min(Math.max(dial + 14, heading + labelSize * 2.4f),
-            Math.max(heading + 24, foot - y - dialogSize - 48));
-        drawTable(c, left, y, width, dialColumn, Math.min(dial, tableHeight - 9), tableHeight, heading, labelSize, f, now);
+        dialColumn = Math.min(dialColumn, Math.max(1, foot - y - dialogSize - 48));
+        float tableHeight = dialColumn;
+        heading = Math.min(heading, tableHeight * .42f);
+        drawTable(c, left, y, width, dialColumn, dialColumn, tableHeight, heading, labelSize, f, now);
         float dialogTop = y + tableHeight + (compact ? 12 : clamp(h * .032f, 16, 38));
         float dialogBottom = foot - (compact ? 12 : clamp(h * .047f, 20, 52));
         drawDialog(c, left, dialogTop, width, dialogBottom, dialogSize, labelSize, f);
@@ -157,15 +164,15 @@ final class LunaView extends View {
         float divider = x + column, right = x + width, bottom = y + height;
         float centerX = x + column / 2, centerY = y + height / 2;
         int gridCells = 12;
-        float radius = dial / 2, pitch = dial / gridCells;
+        float radius = Math.max(0, dial - 1) / 2, pitch = radius * 2 / gridCells;
         float gridLeft = centerX - radius, gridTop = centerY - radius;
         c.save();
         c.clipRect(x, y, divider, bottom);
         int lattice = blend(backdrop, accent, .16f);
         for (int i = 0; i <= gridCells; i++) {
             float gridX = gridLeft + i * pitch, gridY = gridTop + i * pitch;
-            line(c, gridX, gridTop, gridX, gridTop + dial, lattice, .65f);
-            line(c, gridLeft, gridY, gridLeft + dial, gridY, lattice, .65f);
+            line(c, gridX, gridTop, gridX, gridTop + radius * 2, lattice, 1);
+            line(c, gridLeft, gridY, gridLeft + radius * 2, gridY, lattice, 1);
         }
         drawDial(c, centerX, centerY, radius, f, now, true);
         c.restore();
@@ -262,13 +269,14 @@ final class LunaView extends View {
         if (full) {
             float axis = r * .84f, centerGap = r * .17f;
             int axisColor = alpha(accent, .54f);
-            line(c, x - axis, y, x - centerGap, y, axisColor, .7f);
-            line(c, x + centerGap, y, x + axis, y, axisColor, .7f);
-            line(c, x, y - axis, x, y - centerGap, axisColor, .7f);
-            line(c, x, y + centerGap, x, y + axis, axisColor, .7f);
-            caption(c, "RX", x - r * .9f, y - r * .8f, Math.max(6, r * .12f) * f.textScale,
+            float axisStroke = Math.max(.5f, r * .01f);
+            line(c, x - axis, y, x - centerGap, y, axisColor, axisStroke);
+            line(c, x + centerGap, y, x + axis, y, axisColor, axisStroke);
+            line(c, x, y - axis, x, y - centerGap, axisColor, axisStroke);
+            line(c, x, y + centerGap, x, y + axis, axisColor, axisStroke);
+            caption(c, "RX", x - r * .92222f, y - r * .8f, Math.max(6, r * .12222f) * f.textScale,
                 rxActive ? accent : alpha(accent, .50f), Paint.Align.LEFT, true);
-            caption(c, "TX", x + r * .9f, y - r * .8f, Math.max(6, r * .12f) * f.textScale,
+            caption(c, "TX", x + r * .92222f, y - r * .8f, Math.max(6, r * .12222f) * f.textScale,
                 txActive ? accent : alpha(accent, .50f), Paint.Align.RIGHT, true);
         }
         c.save();
@@ -277,18 +285,19 @@ final class LunaView extends View {
         c.scale(voiceScale, voiceScale, x, y);
         float pulseTime = (opening % 2500) / 2500f;
         float beat = animate ? ease(pulseTime <= .42f ? pulseTime / .42f : (1 - pulseTime) / .58f) : 0;
-        float drift = animate ? 7f * (float) Math.sin(opening * (2 * Math.PI / 18000)) : 0;
+        float drift = animate ? -7f * (float) Math.cos((opening + radarMotion.driftOffset()) * (2 * Math.PI / 18000)) : 0;
         float seed = (f.openedAt % 997) * 360f / 997f;
-        float outer = radarMotion.outer() + seed;
-        float reverse = radarMotion.reverse() - seed * .37f;
-        float inner = radarMotion.inner() + seed * .61f;
+        float outer = animate ? radarMotion.outer() : 0;
+        float reverse = animate ? radarMotion.reverse() : 0;
+        float inner = animate ? radarMotion.inner() : 0;
         int rxColor = rxActive && f.reactive ? blend(backdrop, received, 1 - .35f * envelope) : received;
         int txColor = txActive && f.reactive ? blend(backdrop, sent, 1 - .35f * envelope) : sent;
-        float rxLight = radarMotion.rx(), txLight = radarMotion.tx();
+        float discOpacity = "idle".equals(f.phase) ? .8f : 1;
+        float rxLight = radarMotion.rx() * discOpacity, txLight = radarMotion.tx() * discOpacity;
         // The reference interpolates the passive stroke from RX blue to TX orange.
         int passiveColor = blend(accent, sent, radarMotion.txCell());
         float marker = .8f + .2f * beat;
-        float passiveMarker = marker * (1 - .2f * clamp(radarMotion.rxCell() + radarMotion.txCell(), 0, 1));
+        float passiveMarker = marker * discOpacity * (1 - .2f * clamp(radarMotion.rxCell() + radarMotion.txCell(), 0, 1));
         // Interpolate the approved SVG dash patterns without restarting their orbits.
         RadarMotion.mixPattern(RX_OUTER, THINK_OUTER, radarMotion.thinking(), outerPattern);
         RadarMotion.mixPattern(PASSIVE_INNER, THINK_INNER, radarMotion.thinking(), innerPattern);
@@ -300,35 +309,37 @@ final class LunaView extends View {
             r * (.038f + (rxActive ? .007f * envelope : 0)));
         drawPattern(c, x, y, r * .742f, reverse + drift, PASSIVE_OUTER,
             alpha(passiveColor, .55f * passiveMarker), r * .039675f);
-        drawPattern(c, x, y, r * .635f, reverse - 28.8f, relayRxPattern,
+        drawPattern(c, x, y, r * .635f, reverse + 28.8f, relayRxPattern,
             alpha(rxColor, rxLight * marker), r * .119025f);
-        drawPattern(c, x, y, r * .635f, reverse - 28.8f, relayTxPattern,
+        drawPattern(c, x, y, r * .635f, reverse + 28.8f, relayTxPattern,
             alpha(txColor, txLight * marker), r * .119025f);
         if (animate && txActive && envelope > .01f)
             glowPattern(c, x, y, r * .455f, inner, TX_INNER, sent, r * .032f, envelope);
-        drawPattern(c, x, y, r * .455f, inner, TX_INNER, alpha(txColor, txLight * .8f),
+        drawPattern(c, x, y, r * .455f, inner, TX_INNER, alpha(txColor, txLight),
             r * (.032f + (txActive ? .005f * envelope : 0)));
-        drawPattern(c, x, y, r * .304f, inner - 32.4f, innerPattern,
+        drawPattern(c, x, y, r * .304f, inner + 32.4f, innerPattern,
             alpha(passiveColor, .66f * passiveMarker), r * .038f);
-        drawPattern(c, x, y, r * .22f, 25.2f, CENTER_INDEX,
-            alpha(txActive ? sent : accent, .45f + .42f * envelope), r * .042f);
+        boolean responseTail = "idle".equals(f.phase) && radarMotion.tailElapsed(now) != Long.MAX_VALUE;
+        drawPattern(c, x, y, r * .22f, -25.2f, CENTER_INDEX,
+            alpha(txActive || responseTail ? sent : accent, discOpacity * (.45f + .42f * envelope)), r * .042f);
         if (animate && (rxActive || txActive)) {
             float cycle = (radarMotion.phaseElapsed(now) % (txActive ? 1950 : 2500))
                 / (float) (txActive ? 1950 : 2500);
             float directionCycle = (radarMotion.phaseElapsed(now) % 3000) / 3000f;
             float travel = rxActive ? 1 - directionCycle : directionCycle;
-            float waveOpacity = (float) Math.sin(Math.PI * directionCycle) * (.10f + .18f * envelope);
+            float waveOpacity = (travel < .3f ? travel / .3f : (1 - travel) / .7f) * (.10f + .18f * envelope);
             drawPattern(c, x, y, r * .78f * (.2f + .8f * travel), 0, WAVE_DASH,
                 alpha(rxActive ? received : sent, waveOpacity), r * .01f);
-            float pulse = (float) Math.sin(Math.PI * cycle) * (.18f + .62f * envelope);
+            float pulse = (cycle < .29f ? cycle / .29f : (1 - cycle) / .71f) * (.18f + .62f * envelope);
             drawPattern(c, x, y, r * .405f, 0, VOICE_PULSE,
                 alpha(rxActive ? received : sent, pulse), r * .032f);
         }
         if (animate && thinking) {
             float phase = radarMotion.phaseElapsed(now) / 8000f;
-            float scanAngle = 12f * (float) Math.sin(phase * 2 * Math.PI);
+            float scanProgress = .5f - .5f * (float) Math.cos(phase * 2 * Math.PI);
+            float scanAngle = -12f + 24f * scanProgress;
             drawPattern(c, x, y, r * .405f, scanAngle, THINKING_PULSE,
-                alpha(accent, .16f + .24f * beat), r * .032f);
+                alpha(accent, .16f + .24f * scanProgress), r * .032f);
             if (radarMotion.phaseElapsed(now) >= 2000) {
                 float scan = ((radarMotion.phaseElapsed(now) - 2000) % 4000) / 4000f;
                 radarArc(c, x, y, r * .56f, -90 + scan * 280, 25,
@@ -336,9 +347,9 @@ final class LunaView extends View {
             }
         }
         float heartbeatScale = animate ? 1 + .10f * beat : 1;
-        radarArc(c, x, y, r * .14f * heartbeatScale, 0, 360, alpha(sent, .30f + .25f * beat), r * .014242f);
-        radarArc(c, x, y, r * .08f * heartbeatScale, 0, 360, alpha(sent, .64f + .25f * beat), r * .021325f);
-        fill(alpha(sent, .42f + .43f * beat));
+        radarArc(c, x, y, r * .14f * heartbeatScale, 0, 360, alpha(sent, discOpacity * (.30f + .25f * beat)), r * .014242f);
+        radarArc(c, x, y, r * .08f * heartbeatScale, 0, 360, alpha(sent, discOpacity * (.64f + .25f * beat)), r * .021325f);
+        fill(alpha(sent, discOpacity * (.42f + .43f * beat)));
         c.drawCircle(x, y, r * .024f * (1 + .25f * beat), paint);
         if (f.reactive && isVoice(f.phase) && f.level >= 0) {
             radarArc(c, x, y, r * .355f, seed, 360 * envelope,

@@ -24,5 +24,4 @@ from community_plugins import validate_manifest
 
 validate_manifest(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")))
 PYTHON
-python3 "$project/scripts/generate-webview.py" "$project/assets/prototype.html"
 python3 "$sdk/tools/build.py" "$project" --android-platform 35
