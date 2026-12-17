@@ -741,13 +741,16 @@ final class LunaView extends View {
                 int line = layout.getLineForOffset(visible);
                 float lineTop = layout.getLineTop(line), lineBottom = layout.getLineBottom(line);
                 float caret = layout.getPrimaryHorizontal(visible);
+                // Clip unrevealed text and draw the layout once per frame.
                 c.save();
-                c.clipRect(0, 0, w, lineTop);
-                layout.draw(c);
-                c.restore();
-                c.save();
-                if (layout.getParagraphDirection(line) < 0) c.clipRect(caret, lineTop, w, lineBottom);
-                else c.clipRect(0, lineTop, caret, lineBottom);
+                c.clipRect(0, 0, w, lineBottom);
+                float hiddenLeft = layout.getParagraphDirection(line) < 0 ? 0 : caret;
+                float hiddenRight = layout.getParagraphDirection(line) < 0 ? caret : w;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    c.clipOutRect(hiddenLeft, lineTop, hiddenRight, lineBottom);
+                } else {
+                    c.clipRect(hiddenLeft, lineTop, hiddenRight, lineBottom, android.graphics.Region.Op.DIFFERENCE);
+                }
                 layout.draw(c);
                 c.restore();
             } else {
