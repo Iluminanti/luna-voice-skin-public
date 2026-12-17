@@ -70,6 +70,9 @@ final class LunaView extends View {
         if (retained.openedAt != radarSession) {
             radarSession = retained.openedAt;
             radarMotion.startSession(radarSession);
+            command.reset();
+            answer.reset();
+            tool.reset();
         }
         long now = SystemClock.uptimeMillis();
         animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
@@ -613,21 +616,29 @@ final class LunaView extends View {
 
     private final class Readout {
         private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final TextReveal reveal = new TextReveal();
         private StaticLayout layout;
         private String text;
         private float size;
         private int width;
-        private boolean wasStreaming;
-        private long readingSince, revealStarted;
+        private boolean wasStreaming, wasRevealing;
+        private long readingSince;
         private int pageHeight = -1;
         private int[] pageLines = new int[] {0};
+
+        void reset() {
+            reveal.reset();
+            text = null;
+            layout = null;
+            wasStreaming = wasRevealing = false;
+            pageHeight = -1;
+        }
 
         float draw(Canvas c, String value, float x, float y, float w, float bottom,
                    float textSize, int color, boolean followEnd, boolean paginate) {
             if (bottom <= y || w < 1) return y;
             int columns = Math.max(1, (int) w);
             if (!value.equals(text) || width != columns || size != textSize) {
-                if (text == null || !value.startsWith(text)) revealStarted = SystemClock.uptimeMillis();
                 text = value;
                 readingSince = SystemClock.uptimeMillis();
                 pageHeight = -1;
@@ -642,10 +653,17 @@ final class LunaView extends View {
                     .setLineSpacing(extraLeading, 1f).build();
             }
             long now = SystemClock.uptimeMillis();
+            int visible = reveal.advance(value, now, animate);
+            boolean revealing = visible < value.length();
+            if (wasRevealing && !revealing) readingSince = now;
+            wasRevealing = revealing;
             if (wasStreaming && !followEnd) readingSince = now;
             wasStreaming = followEnd;
             float offset = 0;
-            if (followEnd) {
+            if (revealing) {
+                int line = layout.getLineForOffset(visible);
+                offset = Math.max(0, layout.getLineBottom(line) - (bottom - y));
+            } else if (followEnd) {
                 offset = Math.max(0, layout.getHeight() - (bottom - y));
             } else if (paginate && layout.getHeight() > bottom - y) {
                 // Show each complete screenful in turn while the host holds the overlay.
@@ -667,13 +685,30 @@ final class LunaView extends View {
                 int page = (int) ((Math.max(0, now - readingSince) / 4500) % pageLines.length);
                 offset = layout.getLineTop(pageLines[page]);
             }
-            float reveal = animate ? clamp((now - revealStarted) / 360f, 0, 1) : 1;
-            float steppedReveal = reveal >= 1 ? 1 : (float) Math.floor(reveal * 24) / 24;
-            paint.setColor(alpha(color, .7f + .3f * reveal));
+            paint.setColor(color);
             c.save();
-            c.clipRect(x, y, x + w * steppedReveal, bottom);
+            c.clipRect(x, y, x + w, bottom);
             c.translate(x, y - offset);
-            layout.draw(c);
+            if (revealing) {
+                int line = layout.getLineForOffset(visible);
+                float lineTop = layout.getLineTop(line), lineBottom = layout.getLineBottom(line);
+                float caret = layout.getPrimaryHorizontal(visible);
+                c.save();
+                c.clipRect(0, 0, w, lineTop);
+                layout.draw(c);
+                c.restore();
+                c.save();
+                if (layout.getParagraphDirection(line) < 0) c.clipRect(caret, lineTop, w, lineBottom);
+                else c.clipRect(0, lineTop, caret, lineBottom);
+                layout.draw(c);
+                c.restore();
+                if ((now / 350) % 2 == 0) {
+                    float cursorWidth = Math.max(1, textSize * .07f);
+                    c.drawRect(caret, lineTop, caret + cursorWidth, lineBottom, paint);
+                }
+            } else {
+                layout.draw(c);
+            }
             c.restore();
             return Math.min(bottom, y + layout.getHeight());
         }

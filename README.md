@@ -16,7 +16,7 @@
 
 LUNA is a voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
 
-**Status: native tablet test.** Version 1.1.18 returns to the native renderer and aligns the radar radii, dash patterns and offsets with the approved SVG. The square grid fills its cell and the COMMUNICATIONS heading follows the LCARS dashboard proportions. Orbit speeds follow the preview's randomized ranges. Android tablet appearance, animation performance and exact visual parity still need device verification.
+**Status: native tablet test.** Version 1.1.19 uses the native renderer and aligns the radar radii, dash patterns and offsets with the approved SVG. The square grid fills its cell and the COMMUNICATIONS heading follows the LCARS dashboard proportions. Orbit speeds follow the preview's randomized ranges. Received conversation text is progressively revealed character by character, with a small cursor; the host controls how long the answer remains visible. Android tablet appearance, animation performance and exact visual parity still need device verification.
 
 The previous [v1.1.17 WebView release](https://github.com/Iluminanti/luna-voice-skin-public/releases/tag/v1.1.17) remains available for comparison.
 
@@ -42,7 +42,7 @@ scripts/build.sh
 scripts/test.sh
 ```
 
-The build script fetches the official Kiosk Satellite plugin SDK at a pinned revision, or uses `KIOSK_PLUGIN_SDK` if set to a checkout at that exact revision. It creates a Developer Tools ZIP and checksum in `dist/`; the test script uses the generated SDK JAR, simulates the plugin lifecycle, and checks radar timing, relay geometry and native dimensions and patterns against the design preview. The tests do not verify Android rendering or answer pagination. Before building modified code, increment the manifest version so an existing package is not overwritten.
+The build script fetches the official Kiosk Satellite plugin SDK at a pinned revision, or uses `KIOSK_PLUGIN_SDK` if set to a checkout at that exact revision. It creates a Developer Tools ZIP and checksum in `dist/`; the test script uses the generated SDK JAR, simulates the plugin lifecycle, and checks radar timing, relay geometry, text reveal and native dimensions and patterns against the design preview. The tests do not verify Android rendering or answer pagination. Before building modified code, increment the manifest version so an existing package is not overwritten.
 
 For developer testing, verify the ZIP checksum and use **Plugin Manager → Developer Tools → Install from ZIP**. Local ZIP installations do not receive repository update checks. To revert, select the previous skin or disable the plugin.
 
