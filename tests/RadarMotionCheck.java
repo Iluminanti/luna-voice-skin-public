@@ -13,10 +13,12 @@ public final class RadarMotionCheck {
         require(motion.level() > 0 && motion.level() < level, "voice release is gradual");
         motion.step(1164, "responding", .6f, true, true);
         require(motion.responseElapsed(1164) == 0, "response cue");
+        require(motion.switchElapsed(1164) == Long.MAX_VALUE, "first response uses burst, not repeat sweep");
         motion.step(1196, "idle", 0, true, true);
         require(motion.tailElapsed(1196) == 0, "response tail");
         motion.step(1228, "listening", 1, false, true);
         require(motion.level() == 0, "disabled reactive ignores voice");
+        require(motion.switchElapsed(1228) == 0, "later RX starts repeat sweep");
         float stationary = motion.outer();
         motion.step(1260, "listening", 1, true, false);
         require(motion.outer() == stationary, "system reduced motion stops orbit");
@@ -26,11 +28,22 @@ public final class RadarMotionCheck {
             require(!(visible(RadarMotion.RELAY_RX, position) && visible(RadarMotion.RELAY_TX, position)),
                 "relay colors do not overlap");
         }
+        float[] rxPattern = new float[4], txPattern = new float[4];
+        for (int step = 0; step <= 100; step++) {
+            float t = step / 100f;
+            RadarMotion.mixPattern(RadarMotion.RELAY_RX, RadarMotion.THINK_RX, t, rxPattern);
+            RadarMotion.mixPattern(RadarMotion.RELAY_TX, RadarMotion.THINK_TX, t, txPattern);
+            for (int i = 0; i < 1000; i++) {
+                float position = (i + .5f) / 10f;
+                require(!(visible(rxPattern, position) && visible(txPattern, position)), "transition preserves relay gap");
+            }
+        }
         RadarMotion balance = new RadarMotion();
         for (int i = 0; i <= 30; i++) balance.step(i * 100, "listening", 0, true, true);
         require(Math.abs(balance.rx() - 1) < .001f && Math.abs(balance.tx() - .5f) < .001f, "RX 100/50 balance");
         for (int i = 31; i <= 61; i++) balance.step(i * 100, "processing", 0, true, true);
         require(Math.abs(balance.rx() - .75f) < .001f && Math.abs(balance.tx() - .75f) < .001f, "processing 75/75 balance");
+        require(balance.thinking() > .99f && balance.rxCell() < .001f, "thinking pattern and cell fade settle");
         for (int i = 62; i <= 92; i++) balance.step(i * 100, "responding", 0, true, true);
         require(Math.abs(balance.rx() - .5f) < .001f && Math.abs(balance.tx() - 1) < .001f, "TX 50/100 balance");
         RadarMotion orbit = new RadarMotion();

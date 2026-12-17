@@ -11,7 +11,7 @@ import me.jxl.kiosk.plugins.OverlayFactory;
 import me.jxl.kiosk.plugins.OverlaySpec;
 import me.jxl.kiosk.plugins.PluginHost;
 
-public final class LunaPlugin implements KioskPlugin {
+public class LunaPlugin implements KioskPlugin {
     private static final String KEY = "luna";
     private static final String[] EVENTS = {
         "voice.state", "voice.overlay", "voice.text", "voice.appearance", "voice.level"
@@ -223,11 +223,17 @@ public final class LunaPlugin implements KioskPlugin {
                                    : OverlaySpec.fullScreen();
         spec.onTop(true).touchable(false).closeOnBack(false)
             .enter(switching ? OverlaySpec.NONE : OverlaySpec.FADE).exit(OverlaySpec.FADE).transitionDuration(280);
-        host.showOverlay(KEY, spec, new OverlayFactory() {
+        host.showOverlay(KEY, spec, createOverlayFactory(asset, docked));
+    }
+
+    protected final Frame currentFrame() { return frame; }
+
+    protected OverlayFactory createOverlayFactory(String asset, boolean docked) {
+        return new OverlayFactory() {
             @Override public View create(Context context, KsTheme theme) {
                 return new LunaView(context, () -> frame, asset, docked);
             }
-        });
+        };
     }
 
     @Override public synchronized void stop() {
