@@ -23,6 +23,7 @@ final class LunaWebView extends WebView {
     private final Supplier<LunaPlugin.Frame> source;
     private final boolean docked;
     private boolean running = true, ready;
+    private String previousPayload;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -44,7 +45,7 @@ final class LunaWebView extends WebView {
         settings.setBlockNetworkLoads(true);
         settings.setDomStorageEnabled(false);
         setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) { ready = true; }
+            @Override public void onPageFinished(WebView view, String url) { previousPayload = null; ready = true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                 return new WebResourceResponse("text/plain", "UTF-8", new ByteArrayInputStream(new byte[0]));
             }
@@ -69,6 +70,8 @@ final class LunaWebView extends WebView {
         destroy();
     }
 
+    private static long roundedTenths(long millis) { return ((Math.max(0, millis) + 50) / 100) * 100; }
+
     private void send(LunaPlugin.Frame f) {
         try {
             long now = SystemClock.uptimeMillis();
@@ -85,10 +88,13 @@ final class LunaWebView extends WebView {
             data.put("textScale", f.textScale);
             data.put("rx", f.rx);
             data.put("tx", f.tx);
-            data.put("rxMillis", f.rxMillis + ("listening".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0));
-            data.put("txMillis", f.txMillis + ("responding".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0));
+            data.put("rxMillis", roundedTenths(f.rxMillis + ("listening".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
+            data.put("txMillis", roundedTenths(f.txMillis + ("responding".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
             data.put("processMillis", f.processMillis);
-            evaluateJavascript("if(window.lunaPrototypeApply)window.lunaPrototypeApply(JSON.parse(" + JSONObject.quote(data.toString()) + "))", null);
+            String payload = data.toString();
+            if (payload.equals(previousPayload)) return;
+            previousPayload = payload;
+            evaluateJavascript("if(window.lunaPrototypeApply)window.lunaPrototypeApply(JSON.parse(" + JSONObject.quote(payload) + "))", null);
         } catch (JSONException ignored) { }
     }
 }
