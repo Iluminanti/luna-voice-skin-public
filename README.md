@@ -8,7 +8,7 @@
 
 </div>
 
-![LUNA voice skin on a tablet](docs/luna-voice-skin-screenshot.jpg)
+![LUNA voice skin on a tablet](docs/luna-tablet-picard-2026-12-17.jpg)
 
 *LUNA on the tablet during a sample conversation.*
 
@@ -16,7 +16,7 @@
 
 LUNA is a native voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
 
-**Status: work in progress.** Version 1.1.3 improves telemetry sizing and spacing based on a tablet screenshot. Its latest layout and long-answer pagination still need visual testing on the target tablet. The browser preview is a separate design fixture, not a recording of the Android plugin.
+**Status: work in progress.** Version 1.1.4 documents the current tablet appearance. Long-answer pagination and visual parity with the browser preview still need further testing. The browser preview is a separate design fixture, not a recording of the Android plugin.
 
 ## Install and update in Kiosk Satellite
 
