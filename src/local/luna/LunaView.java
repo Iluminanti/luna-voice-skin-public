@@ -201,7 +201,7 @@ final class LunaView extends View {
         float detailValueSize = Math.min(labelSize * 1.35f, Math.min(availableWidth / 3.8f, cellHeight * .15f));
         caption(c, label, x + inset, top + cellHeight * .22f, captionSize,
             active ? signal(f) : secondary, Paint.Align.LEFT, true);
-        paint.setTypeface(Typeface.MONOSPACE);
+        paint.setTypeface(bold);
         paint.setTextSize(valueSize);
         paint.setTextAlign(Paint.Align.LEFT);
         fill(active ? signal(f) : primary);
@@ -209,7 +209,7 @@ final class LunaView extends View {
         if (cellHeight > labelSize * 4.3f) {
             caption(c, detail, x + inset, top + cellHeight * .67f, detailSize,
                 alpha(active ? signal(f) : secondary, .8f), Paint.Align.LEFT, true);
-            paint.setTypeface(Typeface.MONOSPACE);
+            paint.setTypeface(bold);
             paint.setTextSize(detailValueSize);
             fill(alpha(active ? signal(f) : primary, .75f));
             c.drawText(detailValue, x + inset,
