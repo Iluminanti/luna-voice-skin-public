@@ -14,9 +14,11 @@
 
 ## What is LUNA?
 
-LUNA is a native voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
+LUNA is a voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
 
-**Status: work in progress.** Version 1.1.13 keeps the approved dark LCARS palette and opaque black full-screen background, independent of the host Theme and Background settings. The native radar adds phase-dependent segment transitions, voice-reactive strokes, layered glow, event waves and stepped text reveals inspired by the approved preview. Rendering performance, long-answer pagination and visual parity with the browser preview still need testing on Android devices; the native Canvas glow approximates the browser effect. The browser preview is a separate design fixture, not a recording of the Android plugin.
+**Status: experimental WebView test.** Version 1.1.15 uses the approved HTML, CSS and SVG design inside a WebView in the Kiosk Satellite voice overlay. The COMMUNICATIONS heading follows the dashboard's LCARS ACCESS sizing, and the radar grid is kept square and aligned with its cell. WebView support and animation performance in this overlay are not yet verified on a real tablet; the overlay may render incorrectly or be blank. The design keeps its black background.
+
+To return to the native implementation, the [v1.1.13 release](https://github.com/Iluminanti/luna-voice-skin-public/releases/tag/v1.1.13) remains available. Installing an older developer ZIP over a repository-installed plugin may require removing the current plugin first; removing it deletes its settings. Review and save those settings first.
 
 ## Install and update in Kiosk Satellite
 
@@ -40,7 +42,7 @@ scripts/build.sh
 scripts/test.sh
 ```
 
-The build script fetches the official Kiosk Satellite plugin SDK at a pinned revision, or uses `KIOSK_PLUGIN_SDK` if set to a checkout at that exact revision. It creates a Developer Tools ZIP and checksum in `dist/`; the test script uses the generated SDK JAR, simulates the plugin lifecycle, and checks radar timing and relay geometry. The tests do not verify Android rendering or answer pagination. Before building modified code, increment the manifest version so an existing package is not overwritten.
+The build script generates the offline WebView asset from the browser preview and bundled font, then fetches the official Kiosk Satellite plugin SDK at a pinned revision, or uses `KIOSK_PLUGIN_SDK` if set to a checkout at that exact revision. It creates a Developer Tools ZIP and checksum in `dist/`; the test script uses the generated SDK JAR, simulates the plugin lifecycle, and checks radar timing and relay geometry. The tests do not verify Android rendering or answer pagination. Before building modified code, increment the manifest version so an existing package is not overwritten.
 
 For developer testing, verify the ZIP checksum and use **Plugin Manager → Developer Tools → Install from ZIP**. Local ZIP installations do not receive repository update checks. To revert, select the previous skin or disable the plugin.
 
@@ -50,7 +52,7 @@ Releases are built and uploaded by GitHub Actions from the release tag. The work
 
 The host supplies the conversation text, state and normalized audio levels, and controls wake words, audio playback, overlay visibility, dismissal and answer hold. LUNA does not store conversation data or make network requests. Displayed levels are normalized samples, not calibrated sound measurements. The browser fixture uses sample values; its error scene is a visual proposal and does not establish that the plugin receives a native error event.
 
-- [Native view](src/local/luna/LunaView.java), [radar timing](src/local/luna/RadarMotion.java), and [host integration](src/local/luna/LunaPlugin.java)
+- [WebView renderer](src/local/luna/LunaWebView.java), [event bridge](prototype/bridge.js), [native fallback source](src/local/luna/LunaView.java), [radar timing](src/local/luna/RadarMotion.java), and [host integration](src/local/luna/LunaPlugin.java)
 - [Plugin manifest and capabilities](kiosk-satellite-plugin.json)
 - [Lifecycle test](tests/VoiceLifecycleCheck.java) and [radar timing test](tests/RadarMotionCheck.java)
 

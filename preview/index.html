@@ -96,8 +96,8 @@
   .simulate-voice:hover { background: var(--periwinkle); color: #000; }
   .station-title {
     margin: 0; color: var(--access-title);
-    font-size: clamp(18px, min(4.5vi, 5.3dvh), 48px);
-    font-weight: 700; line-height: 1.14; letter-spacing: .03em;
+    font-size: clamp(18px, 6.125vi, 49px);
+    font-weight: 700; line-height: 1.04; letter-spacing: -1px;
   }
   .subtitle {
     margin: .55em 0 0; color: var(--muted-peach); font-size: clamp(10px, 1.75vi, 15px);
@@ -107,13 +107,14 @@
     --grid-stroke: color-mix(in srgb, var(--periwinkle) 25%, black);
     grid-row: 3; display: grid; grid-template-columns: var(--link-columns);
     align-items: stretch; margin-top: clamp(8px, 1.8dvh, 20px);
+    box-sizing: border-box; grid-template-rows: minmax(0, 1fr);
     border: 1px solid var(--grid-stroke);
   }
   .link-chart {
-    display: grid; place-items: center;
+    display: grid; place-items: center; min-height: 0;
     border-inline-end: 1px solid var(--grid-stroke);
   }
-  .link-indicator { --signal: var(--periwinkle); display: block; width: 100%; height: auto; }
+  .link-indicator { --signal: var(--periwinkle); display: block; width: 100%; height: 100%; }
   .luna[data-phase="responding"] .link-indicator { --signal: var(--amber); }
   .luna[data-phase="idle"][data-response-tail] .link-indicator { --signal: var(--amber); }
   .link-grid { fill: none; stroke: color-mix(in srgb, var(--periwinkle) 16%, black); }
@@ -126,7 +127,7 @@
   .luna[data-phase="listening"] .link-channel-rx,
   .luna[data-phase="responding"] .link-channel-tx { opacity: 1; }
   .link-readout {
-    grid-column: 2; display: grid; grid-template-rows: auto minmax(min-content, 1fr); min-width: 0;
+    grid-column: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0;
   }
   .link-heading {
     --heading-padding: clamp(5px, 1.5dvh, 15px);
@@ -661,6 +662,19 @@
   const overlay = document.querySelector('.luna');
   const controls = document.querySelector('.preview-controls');
   const dashboard = document.querySelector('.dashboard');
+  const linkPanel = overlay.querySelector('.link-display');
+  const linkChart = overlay.querySelector('.link-chart');
+  function fitRadarChart() {
+    const chart = linkChart.getBoundingClientRect();
+    const chartStyle = getComputedStyle(linkChart);
+    const panelStyle = getComputedStyle(linkPanel);
+    const contentWidth = chart.width - parseFloat(chartStyle.borderLeftWidth) - parseFloat(chartStyle.borderRightWidth);
+    if (contentWidth <= 0) return;
+    const height = contentWidth + parseFloat(panelStyle.borderTopWidth) + parseFloat(panelStyle.borderBottomWidth);
+    if (Math.abs(linkPanel.getBoundingClientRect().height - height) > .25) linkPanel.style.height = height + 'px';
+  }
+  window.addEventListener('resize', fitRadarChart);
+  if ('ResizeObserver' in window) new ResizeObserver(fitRadarChart).observe(linkChart);
   const transcript = overlay.querySelector('.transcript');
   const heard = overlay.querySelector('.heard');
   const answer = overlay.querySelector('.answer');
@@ -880,6 +894,7 @@
         dashboard.inert = true;
         overlay.inert = false;
         overlay.setAttribute('data-open', '');
+        requestAnimationFrame(fitRadarChart);
       } else if (data.overlay === 'hidden' && open) {
         if (overlay.dataset.phase !== 'error') phase('idle');
         clearTimeout(thinkingTimer);
