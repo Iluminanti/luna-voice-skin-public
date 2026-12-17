@@ -8,7 +8,7 @@
 
 </div>
 
-![LUNA voice skin on a tablet](docs/luna-tablet-stardate-2026-12-17.jpg)
+![LUNA voice skin on a tablet](docs/luna-tablet-stardate-v1.1.6.jpg)
 
 *LUNA on the tablet during a sample conversation.*
 
