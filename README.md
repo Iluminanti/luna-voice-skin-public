@@ -8,9 +8,9 @@
 
 </div>
 
-![LUNA voice skin on a tablet](docs/luna-tablet-stardate-v1.1.8.jpg)
+![LUNA browser design preview](docs/luna-browser-design-preview.jpg)
 
-*LUNA on the tablet during a sample conversation.*
+*Browser design preview with simulated dialogue and telemetry.*
 
 ## What is LUNA?
 
