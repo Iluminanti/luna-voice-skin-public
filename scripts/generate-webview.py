@@ -23,5 +23,6 @@ html = html.replace('</style>', '''
   .prototype-docked .signal { display: none; }
   .prototype-docked .luna { padding: 4px; display: block; }
 </style>''', 1)
+html = html.replace('</style>', (root / 'prototype/webview-performance.css').read_text(encoding='utf-8') + '\n</style>', 1)
 html = html.replace('</script>', (root / 'prototype/bridge.js').read_text(encoding='utf-8') + '\n</script>', 1)
 target.write_text(html, encoding='utf-8')

@@ -11,3 +11,4 @@ java -cp "$tmp:$cp" local.luna.VoiceLifecycleCheck
 java -cp "$tmp:$cp" local.luna.RadarMotionCheck
 node tests/WebBridgeCheck.js
 node tests/RadarGridCheck.js
+python3 tests/WebPerformanceCheck.py

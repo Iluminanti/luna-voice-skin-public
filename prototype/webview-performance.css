@@ -1,0 +1,31 @@
+/* WebView overlay: avoid continuous SVG brightness/blur filters. On the black
+   console, opacity gives a similar pulse while preserving the original timing. */
+.luna[data-open] .core-passive { animation: web-marker-breathe 2.5s ease-in-out infinite; }
+@keyframes web-marker-breathe {
+  0%, 100% { transform: scale(1); opacity: calc(var(--segment-opacity, .55) * var(--passive-level, 1) * .8); }
+  20% { transform: scale(.996); opacity: calc(var(--segment-opacity, .55) * var(--passive-level, 1) * .8); }
+  42% { transform: scale(1.004); opacity: calc(var(--segment-opacity, .55) * var(--passive-level, 1)); }
+}
+.luna[data-open] .core-relay-rx { animation: web-relay-rx 2.5s ease-in-out infinite; }
+.luna[data-open] .core-relay-tx { animation: web-relay-tx 2.5s ease-in-out infinite; }
+@keyframes web-relay-rx {
+  0%, 100% { opacity: calc(var(--rx-opacity, .62) * .8); }
+  42% { opacity: var(--rx-opacity, .62); }
+}
+@keyframes web-relay-tx {
+  0%, 100% { opacity: calc(var(--tx-opacity, .62) * .8); }
+  42% { opacity: var(--tx-opacity, .62); }
+}
+/* Replace per-sample blur and brightness with an equivalent darkened stroke.
+   Short response-burst effects remain unchanged. */
+.luna[data-phase="listening"] .core-rx {
+  filter: none;
+  stroke: color-mix(in srgb, var(--periwinkle) calc(100% - 35% * var(--audio-drive, 0)), black);
+}
+.luna[data-phase="responding"] .core-inner-accent {
+  filter: none;
+  stroke: color-mix(in srgb, var(--amber) calc(100% - 35% * var(--audio-drive, 0)), black);
+}
+.luna .rail-fill { filter: none; }
+.luna[data-phase="listening"] .mic-cell > :not(.metric-detail),
+.luna[data-phase="responding"] .playback-cell > :not(.metric-detail) { text-shadow: none; }
