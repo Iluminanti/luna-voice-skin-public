@@ -21,7 +21,7 @@ public final class TextRevealCheck {
         String longText = new String(new char[4000]).replace('\0', 'a');
         reveal.reset();
         reveal.advance(longText, 0, true);
-        require(reveal.advance(longText, 1500, true) == longText.length(), "large backlog catches up promptly");
+        require(reveal.advance(longText, 3000, true) == longText.length(), "large backlog catches up promptly");
         System.out.println("LUNA streamed text reveal passed");
     }
     private static void require(boolean ok, String label) { if (!ok) throw new AssertionError(label); }

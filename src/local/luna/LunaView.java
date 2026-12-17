@@ -34,6 +34,10 @@ final class LunaView extends View {
     private LunaPlugin.Frame retained;
     private float envelope;
     private final RadarMotion radarMotion = new RadarMotion();
+    private final TelemetryText rxPeakText = new TelemetryText(), txPeakText = new TelemetryText();
+    private final TelemetryText rxTimeText = new TelemetryText(), txTimeText = new TelemetryText();
+    private final TelemetryText linkTimeText = new TelemetryText(), processText = new TelemetryText();
+    private final TelemetryText liveLevelText = new TelemetryText();
     private long radarSession = Long.MIN_VALUE;
     private static final float[] RX_OUTER = {23, 7, 11, 8, 9, 42};
     private static final float[] THINK_OUTER = {32, 7, 19, 9, 24, 9};
@@ -121,10 +125,10 @@ final class LunaView extends View {
         float titleHeight = boldTextHeight(titleSize);
         float subtitleHeight = boldTextHeight(subtitle);
         revealCaption(c, "COMMUNICATIONS", left, y + titleHeight / 2, titleSize,
-            titleColor(), animate ? (now - f.openedAt - 110) / 230f : 1, 15);
+            titleColor(), animate ? (now - f.openedAt - 110) / 230f : 1, 15, -1f / titleSize);
         y += titleHeight + subtitle * .35f;
         revealCaption(c, "LUNA COMPUTER ACCESS", left, y + subtitleHeight / 2, subtitle,
-            secondary, animate ? (now - f.openedAt - 285) / 290f : 1, 19);
+            secondary, animate ? (now - f.openedAt - 285) / 290f : 1, 19, .17f);
         float bandGap = compact ? 8 : clamp(h * .018f, 8, 20);
         y += subtitleHeight + bandGap;
         float seam = clamp(w * .0065f, 4, 8), band = clamp(h * .004f, 3, 6);
@@ -152,16 +156,17 @@ final class LunaView extends View {
 
     private void drawMasthead(Canvas c, float left, float right, float y, float scale, float width) {
         float size = Math.min(13 * scale, width / 23f);
-        caption(c, "STARFLEET", left, y, size, accent, Paint.Align.LEFT, false);
-        float markX = left + measure("STARFLEET", size, font) + 5;
+        float spacing = 1.2f / size;
+        caption(c, "STARFLEET", left, y, size, accent, Paint.Align.LEFT, false, spacing);
+        float markX = left + measure("STARFLEET", size, font, spacing) + 5;
         c.save();
         c.translate(markX, y - 5);
         c.scale(8f / 24, 11f / 32);
         fill(accent);
         c.drawPath(mark, paint);
         c.restore();
-        caption(c, "HABITAT OPERATIONS", markX + 13, y, size, accent, Paint.Align.LEFT, false);
-        caption(c, "LCARS", right, y, size, secondary, Paint.Align.RIGHT, true);
+        caption(c, "HABITAT OPERATIONS", markX + 13, y, size, accent, Paint.Align.LEFT, false, spacing);
+        caption(c, "LCARS", right, y, size, secondary, Paint.Align.RIGHT, true, .2f);
     }
 
     private void drawTable(Canvas c, float x, float y, float width, float column, float dial,
@@ -193,25 +198,25 @@ final class LunaView extends View {
         float headingFont = labelSize * 1.12f;
         rectangle(c, divider + .5f, y + .5f, divider + codeWidth, y + heading - .5f, accent);
         caption(c, "04-COM", divider + codeWidth / 2, y + heading / 2,
-            fitCaption("04-COM", headingFont, codeWidth - 10), backdrop, Paint.Align.CENTER, true);
+            fitCaption("04-COM", headingFont, codeWidth - 10, .07f), backdrop, Paint.Align.CENTER, true, .07f);
         float nameX = divider + codeWidth + 8;
         String linkStatus = status(f, now);
         float remaining = Math.max(0, right - 9 - nameX - 10);
-        float statusSize = fitCaption(linkStatus, headingFont, remaining * .62f);
-        float statusWidth = measure(linkStatus, statusSize, bold);
-        float linkSize = fitCaption("COM LINK", headingFont, Math.max(0, remaining - statusWidth));
+        float statusSize = fitCaption(linkStatus, headingFont, remaining * .62f, .14f);
+        float statusWidth = measure(linkStatus, statusSize, bold, .14f);
+        float linkSize = fitCaption("COM LINK", headingFont, Math.max(0, remaining - statusWidth), .14f);
         caption(c, "COM LINK", nameX, y + heading / 2,
-            linkSize, accent, Paint.Align.LEFT, true);
+            linkSize, accent, Paint.Align.LEFT, true, .14f);
         caption(c, linkStatus, right - 9, y + heading / 2,
-            statusSize, signal(f), Paint.Align.RIGHT, true);
+            statusSize, signal(f), Paint.Align.RIGHT, true, .14f);
         float readoutY = y + heading + (height - heading) * .5f;
-        drawMetric(c, divider, y + heading, bottom, readoutY, cell, "RX PEAK", percent(f.rx),
-            radarMotion.rxCell(), received, labelSize, f, "RX TIME", f.rxMillis == 0 && !"listening".equals(f.phase) ? "—" : duration(f.rxMillis + ("listening".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
-        drawMetric(c, divider + cell, y + heading, bottom, readoutY, cell, "TX PEAK", percent(f.tx),
-            radarMotion.txCell(), sent, labelSize, f, "TX TIME", f.txMillis == 0 && !"responding".equals(f.phase) ? "—" : duration(f.txMillis + ("responding".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
+        drawMetric(c, divider, y + heading, bottom, readoutY, cell, "RX PEAK", rxPeakText.percent(f.rx),
+            radarMotion.rxCell(), received, labelSize, f, "RX TIME", f.rxMillis == 0 && !"listening".equals(f.phase) ? "—" : rxTimeText.duration(f.rxMillis + ("listening".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
+        drawMetric(c, divider + cell, y + heading, bottom, readoutY, cell, "TX PEAK", txPeakText.percent(f.tx),
+            radarMotion.txCell(), sent, labelSize, f, "TX TIME", f.txMillis == 0 && !"responding".equals(f.phase) ? "—" : txTimeText.duration(f.txMillis + ("responding".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
         long seconds = Math.max(0, ("idle".equals(f.phase) && f.phaseAt > f.openedAt ? f.phaseAt : now) - f.openedAt) / 1000;
         drawMetric(c, divider + 2 * cell, y + heading, bottom, readoutY, cell,
-            "LINK TIME", two(seconds / 60) + ":" + two(seconds % 60), 0, primary, labelSize, f, "PROCESS", f.processMillis < 0 ? "—" : processDuration(f.processMillis));
+            "LINK TIME", linkTimeText.clock(seconds), 0, primary, labelSize, f, "PROCESS", f.processMillis < 0 ? "—" : processText.process(f.processMillis));
     }
 
     private void drawMetric(Canvas c, float x, float top, float bottom, float y, float width,
@@ -229,6 +234,10 @@ final class LunaView extends View {
         float valueSize = Math.min(labelSize * 2.2f, Math.min(availableWidth / 3.8f, cellHeight * .21f));
         float detailSize = Math.min(labelSize * .95f, Math.min(availableWidth / 5.2f, cellHeight * .10f));
         float detailValueSize = Math.min(labelSize * 1.35f, Math.min(availableWidth / 3.8f, cellHeight * .15f));
+        captionSize = fitCaption(label, captionSize, availableWidth, .14f);
+        valueSize = fitCaption(value, valueSize, availableWidth, .045f);
+        detailSize = fitCaption(detail, detailSize, availableWidth, .14f);
+        detailValueSize = fitCaption(detailValue, detailValueSize, availableWidth, .045f);
         boolean showDetail = cellHeight > labelSize * 4.3f;
         float labelHeight = boldTextHeight(captionSize);
         float valueHeight = boldTextHeight(valueSize);
@@ -257,18 +266,18 @@ final class LunaView extends View {
         if (animate && activation > .01f && envelope > .01f)
             paint.setShadowLayer(8, 0, 0, alpha(channelColor, .18f * envelope * activation));
         caption(c, label, x + inset, rowY + labelHeight / 2, captionSize,
-            labelColor, Paint.Align.LEFT, true);
+            labelColor, Paint.Align.LEFT, true, .14f);
         rowY += labelHeight + pairGap;
         caption(c, value, x + inset, rowY + valueHeight / 2, valueSize,
-            mainColor, Paint.Align.LEFT, true);
+            mainColor, Paint.Align.LEFT, true, .045f);
         paint.clearShadowLayer();
         rowY += valueHeight + groupGap;
         if (showDetail) {
             caption(c, detail, x + inset, rowY + detailHeight / 2, detailSize,
-                alpha(labelColor, .8f), Paint.Align.LEFT, true);
+                alpha(labelColor, .8f), Paint.Align.LEFT, true, .14f);
             rowY += detailHeight + pairGap;
             caption(c, detailValue, x + inset, rowY + detailValueHeight / 2, detailValueSize,
-                alpha(mainColor, .75f), Paint.Align.LEFT, true);
+                alpha(mainColor, .75f), Paint.Align.LEFT, true, .045f);
         }
     }
 
@@ -483,13 +492,13 @@ final class LunaView extends View {
         c.clipRect(x, top, x + w, bottom);
         labelSize *= .9f;
         if (!f.command.isEmpty()) {
-            caption(c, "VOICE INPUT", x, y + labelSize / 2, labelSize, alpha(received, .76f), Paint.Align.LEFT, true);
+            caption(c, "VOICE INPUT", x, y + labelSize / 2, labelSize, alpha(received, .76f), Paint.Align.LEFT, true, .18f);
             y += labelSize + Math.max(3, labelSize * .35f);
             float limit = f.answer.isEmpty() ? bottom : Math.min(bottom, top + (bottom - top) * .42f);
             y = command.draw(c, f.command, x, y, w, limit, size * .79f, received, false, false) + size * .5f;
         }
         if (!f.answer.isEmpty() && y < bottom) {
-            caption(c, "LUNA RESPONSE", x, y + labelSize / 2, labelSize, alpha(sent, .76f), Paint.Align.LEFT, true);
+            caption(c, "LUNA RESPONSE", x, y + labelSize / 2, labelSize, alpha(sent, .76f), Paint.Align.LEFT, true, .18f);
             y += labelSize + Math.max(3, labelSize * .35f);
             y = answer.draw(c, f.answer, x, y, w, bottom, size, sent, f.streaming, true);
         }
@@ -509,9 +518,9 @@ final class LunaView extends View {
         }
         String label = "listening".equals(f.phase) ? "RX · LIVE LEVEL"
             : "responding".equals(f.phase) ? "TX · LIVE LEVEL" : "AUDIO LEVEL";
-        caption(c, label, left, y + 17, labelSize, phaseColor, Paint.Align.LEFT, true);
-        caption(c, f.level >= 0 && isVoice(f.phase) ? percent(Math.round(envelope * 100)) : "—",
-            right, y + 17, labelSize, phaseColor, Paint.Align.RIGHT, true);
+        caption(c, label, left, y + 17, labelSize, phaseColor, Paint.Align.LEFT, true, .16f);
+        caption(c, f.level >= 0 && isVoice(f.phase) ? liveLevelText.percent(Math.round(envelope * 100)) : "—",
+            right, y + 17, labelSize, phaseColor, Paint.Align.RIGHT, true, .16f);
     }
 
     private void drawDocked(Canvas c, float w, float h, LunaPlugin.Frame f, long now) {
@@ -523,7 +532,7 @@ final class LunaView extends View {
         drawDial(c, rim + 12, h / 2, rim, f, now, false);
         float left = rim * 2 + 23;
         float size = Math.min(13 * f.textScale, (w - left) / 11f);
-        caption(c, "04-COM · " + status(f, now), left, size + 8, size, signal(f), Paint.Align.LEFT, true);
+        caption(c, "04-COM · " + status(f, now), left, size + 8, size, signal(f), Paint.Align.LEFT, true, .14f);
         drawDialog(c, left, size * 2 + 12, w - left - 12, h - 12,
             Math.min(18 * f.textScale, h / 4.5f), size * .73f, f);
     }
@@ -565,16 +574,6 @@ final class LunaView extends View {
     }
 
     private static boolean isVoice(String phase) { return "responding".equals(phase) || "listening".equals(phase); }
-    private static String percent(int level) { return level < 0 ? "—" : level + "%"; }
-    private static String duration(long millis) {
-        long tenths = (Math.max(0, millis) + 50) / 100;
-        return (tenths / 10) + "." + (tenths % 10) + " s";
-    }
-    private static String processDuration(long millis) {
-        long hundredths = (Math.max(0, millis) + 5) / 10;
-        return (hundredths / 100) + "." + two(hundredths % 100) + " s";
-    }
-    private static String two(long value) { return value < 10 ? "0" + value : Long.toString(value); }
     private static float clamp(float value, float low, float high) { return LunaPlugin.clamp(value, low, high); }
     private static float ease(float x) { float t = clamp(x, 0, 1); return t * t * (3 - 2 * t); }
     private static int alpha(int color, float a) { return (color & 0x00ffffff) | (Math.round(255 * clamp(a, 0, 1)) << 24); }
@@ -600,15 +599,16 @@ final class LunaView extends View {
         c.drawLine(x1, y1, x2, y2, paint);
     }
 
-    private float measure(String text, float size, Typeface typeface) {
+    private float measure(String text, float size, Typeface typeface, float spacing) {
+        paint.setLetterSpacing(spacing);
         paint.setTextSize(size);
         paint.setTypeface(typeface);
         return paint.measureText(text);
     }
 
-    private float fitCaption(String text, float desired, float available) {
+    private float fitCaption(String text, float desired, float available, float spacing) {
         if (available <= 0 || desired <= 0) return 0;
-        float width = measure(text, desired, bold);
+        float width = measure(text, desired, bold, spacing);
         return width > available ? desired * available / width : desired;
     }
 
@@ -619,15 +619,17 @@ final class LunaView extends View {
     }
 
     private void caption(Canvas c, String text, float x, float centerY, float size,
-                         int color, Paint.Align align, boolean heavy) {
+                         int color, Paint.Align align, boolean heavy, float spacing) {
         fill(color);
+        paint.setLetterSpacing(spacing);
         paint.setTypeface(heavy ? bold : font);
         paint.setTextSize(size);
         paint.setTextAlign(align);
         c.drawText(text, x, centerY - (paint.ascent() + paint.descent()) / 2, paint);
     }
 
-    private float inkOrigin(String text, float size, float edge, boolean right) {
+    private float inkOrigin(String text, float size, float edge, boolean right, float spacing) {
+        paint.setLetterSpacing(spacing);
         paint.setTypeface(bold);
         paint.setTextSize(size);
         paint.setTextAlign(Paint.Align.LEFT);
@@ -637,27 +639,28 @@ final class LunaView extends View {
 
     private void inkCaption(Canvas c, String text, float edge, float top, float size,
                             int color, boolean right) {
-        float origin = inkOrigin(text, size, edge, right);
+        float origin = inkOrigin(text, size, edge, right, .12f);
         float baseline = TextAlignment.baseline(top, inkBounds.top);
         fill(color);
         c.drawText(text, origin, baseline, paint);
     }
 
     private void revealCaption(Canvas c, String text, float x, float centerY, float size,
-                               int color, float progress, int steps) {
+                               int color, float progress, int steps, float spacing) {
         float t = clamp(progress, 0, 1);
         float reveal = t >= 1 ? 1 : (float) Math.floor(t * steps) / steps;
-        float origin = inkOrigin(text, size, x, false);
-        float width = Math.max(0, origin + measure(text, size, bold) - x);
+        float origin = inkOrigin(text, size, x, false, spacing);
+        float width = Math.max(0, origin + measure(text, size, bold, spacing) - x);
         c.save();
         c.clipRect(x, centerY - size * 2, x + width * reveal, centerY + size * 2);
-        caption(c, text, origin, centerY, size, color, Paint.Align.LEFT, true);
+        caption(c, text, origin, centerY, size, color, Paint.Align.LEFT, true, spacing);
         c.restore();
     }
 
     private final class Readout {
         private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final TextReveal reveal = new TextReveal();
+        private final SmoothScroll scroll = new SmoothScroll();
         private StaticLayout layout;
         private String text;
         private float size;
@@ -669,6 +672,7 @@ final class LunaView extends View {
 
         void reset() {
             reveal.reset();
+            scroll.reset();
             text = null;
             layout = null;
             wasStreaming = wasRevealing = false;
@@ -680,12 +684,14 @@ final class LunaView extends View {
             if (bottom <= y || w < 1) return y;
             int columns = Math.max(1, (int) w);
             if (!value.equals(text) || width != columns || size != textSize) {
+                if (text != null && !value.startsWith(text)) scroll.reset();
                 text = value;
                 readingSince = SystemClock.uptimeMillis();
                 pageHeight = -1;
                 width = columns;
                 size = textSize;
                 paint.setTypeface(font);
+                paint.setLetterSpacing(.01f);
                 paint.setTextSize(size);
                 float naturalHeight = paint.descent() - paint.ascent();
                 float extraLeading = Math.max(0, textSize * 1.25f - naturalHeight);
@@ -726,6 +732,7 @@ final class LunaView extends View {
                 int page = (int) ((Math.max(0, now - readingSince) / 4500) % pageLines.length);
                 offset = layout.getLineTop(pageLines[page]);
             }
+            offset = scroll.advance(offset, now, animate);
             paint.setColor(color);
             c.save();
             c.clipRect(x, y, x + w, bottom);

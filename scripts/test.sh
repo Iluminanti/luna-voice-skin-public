@@ -6,10 +6,12 @@ cd "$project"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp="dist/kiosk-plugin-sdk-1.jar:$ANDROID_HOME/platforms/android-35/android.jar"
-javac --release 8 -encoding UTF-8 -cp "$cp" -d "$tmp"   tests/stubs/android/os/SystemClock.java src/local/luna/*.java tests/VoiceLifecycleCheck.java tests/RadarMotionCheck.java tests/TextRevealCheck.java tests/TextAlignmentCheck.java
+javac --release 8 -encoding UTF-8 -cp "$cp" -d "$tmp"   tests/stubs/android/os/SystemClock.java src/local/luna/*.java tests/VoiceLifecycleCheck.java tests/RadarMotionCheck.java tests/TextRevealCheck.java tests/TextAlignmentCheck.java tests/SmoothScrollCheck.java tests/TelemetryTextCheck.java
 java -cp "$tmp:$cp" local.luna.VoiceLifecycleCheck
 java -cp "$tmp:$cp" local.luna.RadarMotionCheck
 java -cp "$tmp:$cp" local.luna.TextRevealCheck
+java -cp "$tmp:$cp" local.luna.SmoothScrollCheck
+java -cp "$tmp:$cp" local.luna.TelemetryTextCheck
 java -cp "$tmp:$cp" local.luna.TextAlignmentCheck
 node tests/WebBridgeCheck.js
 node tests/RadarGridCheck.js
