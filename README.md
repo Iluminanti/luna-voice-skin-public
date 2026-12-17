@@ -29,7 +29,7 @@ If a developer ZIP is already installed, Kiosk may require removing that local i
 
 ## Try the design
 
-Open [the browser preview](preview/index.html) locally. It uses fictional dialogue and simulated audio levels, needs no Home Assistant connection, and has controls for replaying the animation. The preview is silent.
+Open the [live browser preview](https://iluminanti.github.io/luna-voice-skin-public/preview/), or run [the preview source](preview/index.html) locally. It uses fictional dialogue and simulated audio levels, needs no Home Assistant connection, and has controls for replaying the animation. The preview is silent.
 
 ## Build and test
 
