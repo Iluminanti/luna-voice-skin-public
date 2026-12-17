@@ -20,7 +20,7 @@ import java.util.function.Supplier;
 final class LunaView extends View {
     private static final int PEACH = 0xfffcc19f, MUTED = 0xffd19f84,
         BLUE = 0xff8899ff, AMBER = 0xffff9900;
-    private static final float TEXT_TRACKING = .03f;
+    private static final float TEXT_TRACKING = 0f;
     private static final float[] RAIL = {0, .423f, .433f, .50f, .51f, .824f, .834f, .96f, .97f, 1};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
