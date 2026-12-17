@@ -98,19 +98,23 @@ final class LunaView extends View {
         drawMasthead(c, left, right, y + header / 2, f.textScale, width);
         y += header + (compact ? 6 : clamp(h * .022f, 8, 26));
         float title = clamp(Math.min(w * .045f, h * .053f), 18, 48);
-        caption(c, "COMMUNICATIONS", left, y + title / 2, Math.min(title * f.textScale, width / 8.3f), titleColor(), Paint.Align.LEFT, true);
-        y += title;
+        float titleSize = Math.min(title * f.textScale, width / 8.3f);
         float subtitle = clamp(w * .0175f, 10, 15) * f.textScale;
+        float titleHeight = boldTextHeight(titleSize);
+        float subtitleHeight = boldTextHeight(subtitle);
+        caption(c, "COMMUNICATIONS", left, y + titleHeight / 2, titleSize, titleColor(), Paint.Align.LEFT, true);
+        y += titleHeight + subtitle * .35f;
         float intro = animate ? clamp((now - f.openedAt - 140) / 170f, 0, 1) : 1;
-        caption(c, "LUNA COMPUTER ACCESS", left, y + subtitle * .7f, subtitle,
+        caption(c, "LUNA COMPUTER ACCESS", left, y + subtitleHeight / 2, subtitle,
             alpha(secondary, intro), Paint.Align.LEFT, true);
-        y += subtitle + (compact ? 5 : clamp(h * .014f, 8, 18));
+        float bandGap = compact ? 8 : clamp(h * .018f, 8, 20);
+        y += subtitleHeight + bandGap;
         float seam = clamp(w * .0065f, 4, 8), band = clamp(h * .004f, 3, 6);
         float usable = width - seam * 2;
         rectangle(c, left, y, left + usable * .68f, y + band, primary);
         rectangle(c, left + usable * .68f + seam, y, left + usable * .77f + seam, y + band, primary);
         rectangle(c, left + usable * .77f + seam * 2, y, right, y + band, primary);
-        y += band + (compact ? 8 : clamp(h * .018f, 8, 20));
+        y += band + bandGap;
 
         float dialogSize = (compact ? 19 : clamp(Math.min(w * .0515f, h * .06f), 20, 48)) * f.textScale;
         float foot = h - clamp(h * .046f, 16, 58) - 25;
@@ -199,21 +203,43 @@ final class LunaView extends View {
         float valueSize = Math.min(labelSize * 2.2f, Math.min(availableWidth / 3.8f, cellHeight * .21f));
         float detailSize = Math.min(labelSize * .95f, Math.min(availableWidth / 5.2f, cellHeight * .10f));
         float detailValueSize = Math.min(labelSize * 1.35f, Math.min(availableWidth / 3.8f, cellHeight * .15f));
-        caption(c, label, x + inset, top + cellHeight * .22f, captionSize,
-            active ? signal(f) : secondary, Paint.Align.LEFT, true);
-        paint.setTypeface(bold);
-        paint.setTextSize(valueSize);
-        paint.setTextAlign(Paint.Align.LEFT);
-        fill(active ? signal(f) : primary);
-        c.drawText(value, x + inset, top + cellHeight * .41f - (paint.ascent() + paint.descent()) / 2, paint);
-        if (cellHeight > labelSize * 4.3f) {
-            caption(c, detail, x + inset, top + cellHeight * .67f, detailSize,
-                alpha(active ? signal(f) : secondary, .8f), Paint.Align.LEFT, true);
-            paint.setTypeface(bold);
-            paint.setTextSize(detailValueSize);
-            fill(alpha(active ? signal(f) : primary, .75f));
-            c.drawText(detailValue, x + inset,
-                top + cellHeight * .83f - (paint.ascent() + paint.descent()) / 2, paint);
+        boolean showDetail = cellHeight > labelSize * 4.3f;
+        float labelHeight = boldTextHeight(captionSize);
+        float valueHeight = boldTextHeight(valueSize);
+        float detailHeight = boldTextHeight(detailSize);
+        float detailValueHeight = boldTextHeight(detailValueSize);
+        float pairGap = Math.max(1, captionSize * .20f);
+        float groupGap = Math.max(captionSize * .65f, cellHeight * .06f);
+        float contentHeight = labelHeight + pairGap + valueHeight;
+        if (showDetail) contentHeight += groupGap + detailHeight + pairGap + detailValueHeight;
+        // Fit the complete stack inside the cell when the host enlarges text.
+        float fit = Math.min(1, cellHeight * .86f / Math.max(1, contentHeight));
+        captionSize *= fit;
+        valueSize *= fit;
+        detailSize *= fit;
+        detailValueSize *= fit;
+        labelHeight *= fit;
+        valueHeight *= fit;
+        detailHeight *= fit;
+        detailValueHeight *= fit;
+        pairGap *= fit;
+        groupGap *= fit;
+        contentHeight *= fit;
+        float rowY = top + (cellHeight - contentHeight) / 2;
+        int mainColor = active ? signal(f) : primary;
+        int labelColor = active ? signal(f) : secondary;
+        caption(c, label, x + inset, rowY + labelHeight / 2, captionSize,
+            labelColor, Paint.Align.LEFT, true);
+        rowY += labelHeight + pairGap;
+        caption(c, value, x + inset, rowY + valueHeight / 2, valueSize,
+            mainColor, Paint.Align.LEFT, true);
+        rowY += valueHeight + groupGap;
+        if (showDetail) {
+            caption(c, detail, x + inset, rowY + detailHeight / 2, detailSize,
+                alpha(labelColor, .8f), Paint.Align.LEFT, true);
+            rowY += detailHeight + pairGap;
+            caption(c, detailValue, x + inset, rowY + detailValueHeight / 2, detailValueSize,
+                alpha(mainColor, .75f), Paint.Align.LEFT, true);
         }
     }
 
@@ -288,13 +314,13 @@ final class LunaView extends View {
         labelSize *= .9f;
         if (!f.command.isEmpty()) {
             caption(c, "VOICE INPUT", x, y + labelSize / 2, labelSize, alpha(received, .76f), Paint.Align.LEFT, true);
-            y += labelSize + 6;
+            y += labelSize + Math.max(3, labelSize * .35f);
             float limit = f.answer.isEmpty() ? bottom : Math.min(bottom, top + (bottom - top) * .42f);
             y = command.draw(c, f.command, x, y, w, limit, size * .79f, received, false, false) + size * .5f;
         }
         if (!f.answer.isEmpty() && y < bottom) {
             caption(c, "LUNA RESPONSE", x, y + labelSize / 2, labelSize, alpha(sent, .76f), Paint.Align.LEFT, true);
-            y += labelSize + 6;
+            y += labelSize + Math.max(3, labelSize * .35f);
             y = answer.draw(c, f.answer, x, y, w, bottom, size, sent, f.streaming, true);
         }
         if (!f.tool.isEmpty() && y + labelSize < bottom) {
@@ -419,6 +445,12 @@ final class LunaView extends View {
         return paint.measureText(text);
     }
 
+    private float boldTextHeight(float size) {
+        paint.setTypeface(bold);
+        paint.setTextSize(size);
+        return paint.descent() - paint.ascent();
+    }
+
     private void caption(Canvas c, String text, float x, float centerY, float size,
                          int color, Paint.Align align, boolean heavy) {
         fill(color);
@@ -451,8 +483,11 @@ final class LunaView extends View {
                 size = textSize;
                 paint.setTypeface(font);
                 paint.setTextSize(size);
+                float naturalHeight = paint.descent() - paint.ascent();
+                float extraLeading = Math.max(0, textSize * 1.25f - naturalHeight);
                 layout = StaticLayout.Builder.obtain(value, 0, value.length(), paint, width)
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false)
+                    .setLineSpacing(extraLeading, 1f).build();
             }
             long now = SystemClock.uptimeMillis();
             if (wasStreaming && !followEnd) readingSince = now;

@@ -16,7 +16,7 @@
 
 LUNA is a native voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
 
-**Status: work in progress.** Version 1.1.7 uses the bundled Antonio typeface for telemetry values, matching the design preview. Long-answer pagination and visual parity with the browser preview still need further testing. The browser preview is a separate design fixture, not a recording of the Android plugin.
+**Status: work in progress.** Version 1.1.8 refines typography and spacing in the native tablet view. Long-answer pagination and visual parity with the browser preview still need further testing. The browser preview is a separate design fixture, not a recording of the Android plugin.
 
 ## Install and update in Kiosk Satellite
 
