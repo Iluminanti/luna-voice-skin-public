@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.SystemClock;
@@ -22,6 +23,7 @@ final class LunaView extends View {
     private static final float[] RAIL = {0, .423f, .433f, .50f, .51f, .824f, .834f, .96f, .97f, 1};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+    private final Rect inkBounds = new Rect();
     private final Path mark = new Path();
     private final Supplier<LunaPlugin.Frame> source;
     private final Typeface font, bold;
@@ -277,10 +279,10 @@ final class LunaView extends View {
             line(c, x + centerGap, y, x + axis, y, axisColor, axisStroke);
             line(c, x, y - axis, x, y - centerGap, axisColor, axisStroke);
             line(c, x, y + centerGap, x, y + axis, axisColor, axisStroke);
-            caption(c, "RX", x - r * .92222f, y - r * .8f, Math.max(6, r * .12222f) * f.textScale,
-                rxActive ? accent : alpha(accent, .50f), Paint.Align.LEFT, true);
-            caption(c, "TX", x + r * .92222f, y - r * .8f, Math.max(6, r * .12222f) * f.textScale,
-                txActive ? accent : alpha(accent, .50f), Paint.Align.RIGHT, true);
+            inkCaption(c, "RX", x - r * .92222f, y - r * .8f, Math.max(6, r * .12222f) * f.textScale,
+                rxActive ? accent : alpha(accent, .50f), false);
+            inkCaption(c, "TX", x + r * .92222f, y - r * .8f, Math.max(6, r * .12222f) * f.textScale,
+                txActive ? accent : alpha(accent, .50f), true);
         }
         c.save();
         c.scale(.08f + .92f * unfold, .08f + .92f * unfold, x, y);
@@ -399,8 +401,17 @@ final class LunaView extends View {
         float visibility = t < .18f ? t / .18f : t < .55f ? 1 - .15f * (t - .18f) / .37f
             : t < .78f ? .85f - .53f * (t - .55f) / .23f : .32f * (1 - t) / .22f;
         float radius = r * .78f * (.1f + .9f * ease(t));
-        radarArc(c, x, y, radius, 0, 360, alpha(color, strength * visibility * .12f), r * .06f);
-        radarArc(c, x, y, radius, 0, 360, alpha(color, strength * visibility), r * .018f);
+        // Hardware-accelerated shadows for shapes are supported from API 28.
+        // Keep the previous lightweight halo on older accelerated canvases.
+        if (!c.isHardwareAccelerated() || Build.VERSION.SDK_INT >= 28) {
+            paint.setShadowLayer(Math.max(.5f, r * .035f), 0, 0,
+                alpha(color, strength * visibility * .35f));
+            radarArc(c, x, y, radius, 0, 360, alpha(color, strength * visibility), r * .018f);
+            paint.clearShadowLayer();
+        } else {
+            radarArc(c, x, y, radius, 0, 360, alpha(color, strength * visibility * .12f), r * .06f);
+            radarArc(c, x, y, radius, 0, 360, alpha(color, strength * visibility), r * .018f);
+        }
     }
 
     private void tailCue(Canvas c, float x, float y, float r, long elapsed) {
@@ -603,14 +614,29 @@ final class LunaView extends View {
         c.drawText(text, x, centerY - (paint.ascent() + paint.descent()) / 2, paint);
     }
 
+    private float inkOrigin(String text, float size, float edge, boolean right) {
+        paint.setTypeface(bold);
+        paint.setTextSize(size);
+        paint.setTextAlign(Paint.Align.LEFT);
+        paint.getTextBounds(text, 0, text.length(), inkBounds);
+        return TextAlignment.origin(edge, inkBounds.left, inkBounds.right, right);
+    }
+
+    private void inkCaption(Canvas c, String text, float edge, float centerY, float size,
+                            int color, boolean right) {
+        float origin = inkOrigin(text, size, edge, right);
+        caption(c, text, origin, centerY, size, color, Paint.Align.LEFT, true);
+    }
+
     private void revealCaption(Canvas c, String text, float x, float centerY, float size,
                                int color, float progress, int steps) {
         float t = clamp(progress, 0, 1);
         float reveal = t >= 1 ? 1 : (float) Math.floor(t * steps) / steps;
-        float width = measure(text, size, bold);
+        float origin = inkOrigin(text, size, x, false);
+        float width = Math.max(0, origin + measure(text, size, bold) - x);
         c.save();
         c.clipRect(x, centerY - size * 2, x + width * reveal, centerY + size * 2);
-        caption(c, text, x, centerY, size, color, Paint.Align.LEFT, true);
+        caption(c, text, origin, centerY, size, color, Paint.Align.LEFT, true);
         c.restore();
     }
 
