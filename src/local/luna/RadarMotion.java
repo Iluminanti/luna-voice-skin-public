@@ -2,6 +2,8 @@ package local.luna;
 
 /** Continuous radar timing independent of drawing and host callback timing. */
 final class RadarMotion {
+    static final long VOICE_PULSE_DELAY_MS = 250;
+    static long delayedPulse(long age) { return age - VOICE_PULSE_DELAY_MS; }
     // Same-radius relay patterns; their visible intervals must not overlap.
     static final float[] RELAY_RX = {22, 24, 18, 36};
     static final float[] RELAY_TX = {0, 31, 10, 59};

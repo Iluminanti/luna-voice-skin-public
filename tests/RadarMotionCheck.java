@@ -2,6 +2,8 @@ package local.luna;
 
 public final class RadarMotionCheck {
     public static void main(String[] args) {
+        require(RadarMotion.delayedPulse(0) == -250 && RadarMotion.delayedPulse(249) == -1
+            && RadarMotion.delayedPulse(250) == 0, "voice pulses begin after the 250 ms delay");
         RadarMotion motion = new RadarMotion();
         motion.step(1000, "listening", 0, true, true);
         motion.step(1100, "listening", .8f, true, true);

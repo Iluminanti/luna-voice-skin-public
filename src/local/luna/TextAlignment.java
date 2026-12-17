@@ -6,4 +6,5 @@ final class TextAlignment {
     static float origin(float edge, int inkLeft, int inkRight, boolean right) {
         return edge - (right ? inkRight : inkLeft);
     }
+    static float baseline(float top, int inkTop) { return top - inkTop; }
 }

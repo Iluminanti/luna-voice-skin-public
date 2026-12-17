@@ -8,6 +8,11 @@ public final class TextAlignmentCheck {
         float tx = TextAlignment.origin(rightEdge, txLeft, txRight, true);
         require(rx + rxLeft == leftEdge, "RX visible ink starts at its inset");
         require(tx + txRight == rightEdge, "TX visible ink ends at matching inset");
+        float topEdge = 40;
+        float rxBaseline = TextAlignment.baseline(topEdge, -10);
+        float txBaseline = TextAlignment.baseline(topEdge, -12);
+        require(rxBaseline - 10 == topEdge && txBaseline - 12 == topEdge,
+            "both visible tops align even when glyph ascents differ");
         float title = TextAlignment.origin(leftEdge, 3, 300, false);
         float subtitle = TextAlignment.origin(leftEdge, 1, 150, false);
         require(title + 3 == subtitle + 1, "title and subtitle visible left edges align");
