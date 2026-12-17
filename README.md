@@ -16,7 +16,7 @@
 
 LUNA is a native voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
 
-**Status: work in progress.** Version 1.1.4 documents the current tablet appearance. Long-answer pagination and visual parity with the browser preview still need further testing. The browser preview is a separate design fixture, not a recording of the Android plugin.
+**Status: work in progress.** Version 1.1.5 documents the current tablet appearance. Long-answer pagination and visual parity with the browser preview still need further testing. The browser preview is a separate design fixture, not a recording of the Android plugin.
 
 ## Install and update in Kiosk Satellite
 
@@ -29,7 +29,7 @@ If a developer ZIP is already installed, Kiosk may require removing that local i
 
 ## Try the design
 
-Open the [live browser preview](https://iluminanti.github.io/luna-voice-skin-public/preview/), or run [the preview source](preview/index.html) locally. It uses fictional dialogue and simulated audio levels, needs no Home Assistant connection, and has controls for replaying the animation. The preview is silent.
+Open the [LUNA design preview](https://iluminanti.github.io/luna-voice-skin-public/preview/). To run it locally, open `preview/index.html` in a browser. It uses fictional dialogue and simulated audio levels, needs no Home Assistant connection, and has controls for replaying the animation. The preview is silent.
 
 ## Build and test
 
