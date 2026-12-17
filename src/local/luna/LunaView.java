@@ -28,7 +28,6 @@ final class LunaView extends View {
     private final boolean docked;
     private final float density;
     private final Readout command = new Readout(), answer = new Readout(), tool = new Readout();
-    private boolean darkTheme;
     private boolean animate;
     private LunaPlugin.Frame retained;
     private float envelope;
@@ -47,20 +46,14 @@ final class LunaView extends View {
     private int backdrop, primary, secondary, received, sent, accent, grid;
     private static final String FULL = "full", DOCKED = "docked";
 
-    LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked, boolean darkTheme) {
+    LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked) {
         super(context);
         this.source = source;
         this.docked = docked;
-        this.darkTheme = darkTheme;
         density = getResources().getDisplayMetrics().density;
         font = Typeface.createFromFile(fontPath);
         bold = Build.VERSION.SDK_INT >= 28 ? Typeface.create(font, 700, false) : Typeface.create(font, Typeface.BOLD);
         makeMark();
-    }
-
-    void setDarkTheme(boolean darkTheme) {
-        this.darkTheme = darkTheme;
-        invalidate();
     }
 
     @Override protected void onDraw(Canvas canvas) {
@@ -72,7 +65,7 @@ final class LunaView extends View {
         animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
         radarMotion.step(now, retained.phase, Math.max(0, retained.level), retained.reactive, animate);
         envelope = radarMotion.level();
-        palette(retained);
+        palette();
         canvas.save();
         canvas.scale(density, density);
         float width = getWidth() / density, height = getHeight() / density;
@@ -82,19 +75,19 @@ final class LunaView extends View {
         if (visible) postInvalidateDelayed(32);
     }
 
-    private void palette(LunaPlugin.Frame frame) {
-        boolean dark = "dark".equals(frame.theme) || (!"light".equals(frame.theme) && darkTheme);
-        backdrop = dark ? Color.BLACK : 0xfffff3e8;
-        primary = dark ? PEACH : 0xff653b27;
-        secondary = dark ? MUTED : 0xff714c3b;
-        received = dark ? BLUE : 0xff404f9f;
-        sent = dark ? AMBER : 0xff854300;
-        accent = dark ? BLUE : 0xff404f9f;
+    private void palette() {
+        // LUNA uses its approved dark LCARS palette regardless of host theme.
+        backdrop = Color.BLACK;
+        primary = PEACH;
+        secondary = MUTED;
+        received = BLUE;
+        sent = AMBER;
+        accent = BLUE;
         grid = blend(backdrop, accent, .25f);
     }
 
     private void drawFull(Canvas c, float w, float h, LunaPlugin.Frame f, long now) {
-        c.drawColor(alpha(backdrop, f.background));
+        c.drawColor(backdrop);
         boolean compact = h <= 460;
         float left = clamp(w * .05f, 14, 64), right = w - left, width = right - left;
         float y = compact ? 10 : clamp(h * .038f, 16, 50);
@@ -460,7 +453,7 @@ final class LunaView extends View {
         }
     }
 
-    private int titleColor() { return backdrop == Color.BLACK ? AMBER : 0xff854300; }
+    private int titleColor() { return AMBER; }
 
     private static String status(LunaPlugin.Frame f, long now) {
         switch (f.phase) {

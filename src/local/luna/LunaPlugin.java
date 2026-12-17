@@ -225,11 +225,7 @@ public final class LunaPlugin implements KioskPlugin {
             .enter(switching ? OverlaySpec.NONE : OverlaySpec.FADE).exit(OverlaySpec.FADE).transitionDuration(280);
         host.showOverlay(KEY, spec, new OverlayFactory() {
             @Override public View create(Context context, KsTheme theme) {
-                return new LunaView(context, () -> frame, asset, docked, theme.isDark());
-            }
-
-            @Override public void onThemeChanged(View view, KsTheme theme) {
-                ((LunaView) view).setDarkTheme(theme.isDark());
+                return new LunaView(context, () -> frame, asset, docked);
             }
         });
     }
