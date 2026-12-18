@@ -21,6 +21,16 @@ public final class TextRevealCheck {
         require(reveal.advance(emoji, 201, false) == emoji.length(), "disabled animation shows all text");
         reveal.reset();
         require(reveal.advance(first, 0, true) == 0, "new session resets progress");
+        TextReveal sentence = new TextReveal(), comma = new TextReveal(), decimal = new TextReveal();
+        for (long t : new long[]{0, 200, 300}) {
+            sentence.advance("A. Bcd", t, true);
+            comma.advance("A, Bcd", t, true);
+            decimal.advance("1.2345", t, true);
+        }
+        require(sentence.advance("A. Bcd", 300, true) == 2, "sentence break holds");
+        require(comma.advance("A, Bcd", 300, true) == 3, "comma is a shorter break");
+        require(decimal.advance("1.2345", 300, true) == 5, "decimal stays fluid");
+        require(sentence.advance("A. Bcd", 500, true) == 6, "pause releases");
         String longText = new String(new char[4000]).replace('\0', 'a');
         reveal.reset();
         reveal.advance(longText, 0, true);

@@ -390,7 +390,7 @@
   .transcript p { margin: 0; white-space: pre-wrap; }
   .transcript p + p { margin-top: .75em; }
   .transcript p[hidden] { display: none; }
-  .transcript p:not([hidden]) { animation: readout-appear 360ms steps(24, end) both; }
+  .transcript p:not([hidden]):not(.answer) { animation: readout-appear 360ms steps(24, end) both; }
   .transcript p::before {
     content: attr(data-readout);
     display: block; width: max-content; margin-bottom: .28rem;
@@ -808,8 +808,50 @@
   fitDashboardFixture();
   window.addEventListener('resize', fitDashboardFixture);
 
+  let replyText = '', replyIndex = 0, replyTimer, nextGlyph = 0;
+  function revealReply(text) {
+    if (replyText === text) return;
+    clearTimeout(replyTimer);
+    const now = performance.now();
+    if (!text.startsWith(replyText) || !replyText) {
+      replyIndex = 0;
+      nextGlyph = now + 200;
+      answer.textContent = '';
+    } else if (replyIndex === replyText.length) {
+      nextGlyph = now;
+    }
+    replyText = text;
+    answer.hidden = !text;
+    function tick() {
+      const time = performance.now();
+      const before = replyIndex;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) replyIndex = text.length;
+      const speed = Math.max(42, (text.length - replyIndex) / 2.4);
+      while (replyIndex < text.length && time >= nextGlyph) {
+        const cp = text.codePointAt(replyIndex);
+        replyIndex += cp > 65535 ? 2 : 1;
+        let cost = 1;
+        if (text.length - replyIndex <= 100 && /\s/.test(text[replyIndex] || '')) {
+          if ('.!?…'.includes(text[replyIndex - 1])) cost += 4;
+          else if (',;:'.includes(text[replyIndex - 1])) cost += 2;
+        }
+        nextGlyph += cost * 1000 / speed;
+      }
+      const writing = replyIndex < text.length;
+      answer.setAttribute('aria-busy', String(writing));
+      if (before !== replyIndex) {
+        const follow = transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 16;
+        answer.textContent = text.slice(0, replyIndex);
+        if (follow) transcript.scrollTop = transcript.scrollHeight;
+      }
+      if (writing) replyTimer = setTimeout(tick, Math.max(16, nextGlyph - time));
+    }
+    tick();
+  }
+
   function setText(node, value) {
     const text = typeof value === 'string' ? value.trim() : '';
+    if (node === answer) return revealReply(text);
     if (node.textContent === text) return;
     node.textContent = text;
     node.hidden = !text;

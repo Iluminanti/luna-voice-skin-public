@@ -52,11 +52,22 @@ final class TextReveal {
         if (remaining == 0) { credit = 0; return visible; }
         float speed = Math.max(BASE_CODEPOINTS_PER_SECOND, remaining / TARGET_BACKLOG_SECONDS);
         credit += elapsed * speed / 1000.0;
-        int count = Math.min(remaining, (int) credit);
-        if (count > 0) {
-            visible = value.offsetByCodePoints(visible, count);
-            credit -= count;
-            remaining -= count;
+        // A large backlog must catch up without paying for each punctuation mark.
+        if (credit >= remaining + 4 && remaining > 100) {
+            visible = value.length();
+            remaining = 0;
+        }
+        while (remaining > 0 && credit >= 1) {
+            double cost = 1;
+            if (remaining <= 100 && visible > 0 && Character.isWhitespace(value.charAt(visible))) {
+                char previous = value.charAt(visible - 1);
+                if (".!?…".indexOf(previous) >= 0) cost += 4;
+                else if (",;:".indexOf(previous) >= 0) cost += 2;
+            }
+            if (credit < cost) break;
+            visible = value.offsetByCodePoints(visible, 1);
+            remaining--;
+            credit -= cost;
         }
         if (visible == value.length()) credit = 0;
         return visible;
