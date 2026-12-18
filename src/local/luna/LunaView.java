@@ -5,6 +5,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Rect;
@@ -23,6 +25,7 @@ final class LunaView extends View {
     private static final float TEXT_TRACKING = 0f;
     private static final float[] RAIL = {0, .423f, .433f, .50f, .51f, .824f, .834f, .96f, .97f, 1};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final RectF rect = new RectF();
     private final Rect inkBounds = new Rect();
     private final Path mark = new Path();
@@ -58,6 +61,9 @@ final class LunaView extends View {
 
     LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked) {
         super(context);
+        halo.setShader(new RadialGradient(0, 0, 1,
+            new int[]{AMBER, alpha(AMBER, .80f), alpha(AMBER, .32f), alpha(AMBER, .06f), alpha(AMBER, 0)},
+            new float[]{0, .30f, .60f, .85f, 1}, Shader.TileMode.CLAMP));
         if (!docked) setBackgroundColor(android.graphics.Color.BLACK);
         this.source = source;
         this.docked = docked;
@@ -381,9 +387,6 @@ final class LunaView extends View {
         }
         float ignition = RadarMotion.bootPulse(opening, animate);
         beat = animate ? Math.max(ignition, radarMotion.beat() * ease((opening - 820) / 260f)) : 0;
-        if (ignition > 0)
-            radarArc(c, x, y, r * (.085f + .045f * ignition), 0, 360,
-                alpha(sent, .28f * ignition), r * .15f);
         if (animate && (rxActive || txActive || thinking)) {
             float packet = radarMotion.packet();
             if (packet < 1) {
@@ -417,11 +420,10 @@ final class LunaView extends View {
                     r * (ring == 1 ? .15f : .073f));
                 radarArc(c, x, y, r * radius, angle, 48, alpha(tint, light), r * .038f);
             }
-            float resonance = .19f * envelope + .14f * settle + .15f * radarMotion.outgoing(now, 0);
-            if (resonance > .005f)
-                radarArc(c, x, y, r * (.10f + .026f * envelope), 0, 360, alpha(sent, resonance), r * .15f);
+            float light = .20f * ignition + .12f * beat + .16f * envelope
+                + .10f * settle + .10f * radarMotion.outgoing(now, 0);
+            coreGlow(c, x, y, r * (.22f + .035f * envelope + .025f * ignition), Math.min(.34f, light));
         }
-        if (beat > 0) radarArc(c, x, y, r * .105f, 0, 360, alpha(sent, .16f * beat), r * .14f);
         float heartbeatScale = animate ? 1 + .10f * beat : 1;
         radarArc(c, x, y, r * .14f * heartbeatScale, 0, 360, alpha(sent, discOpacity * (.30f + .25f * beat)), r * .014242f);
         radarArc(c, x, y, r * .08f * heartbeatScale, 0, 360, alpha(sent, discOpacity * (.64f + .25f * beat)), r * .021325f);
@@ -487,13 +489,23 @@ final class LunaView extends View {
             alpha(color, .306f * visibility), r * .018f);
     }
 
+    private void coreGlow(Canvas c, float x, float y, float radius, float intensity) {
+        if (intensity < .005f || radius <= 0) return;
+        halo.setAlpha(Math.round(255 * intensity));
+        c.save();
+        c.translate(x, y);
+        c.scale(radius, radius);
+        c.drawCircle(0, 0, 1, halo);
+        c.restore();
+    }
+
     private void responseFlash(Canvas c, float x, float y, float r, long elapsed) {
         if (elapsed < 0 || elapsed > 850) return;
         float t = elapsed / 850f;
         float visibility = t < .2f ? t / .2f : t < .48f ? 1 - .48f * (t - .2f) / .28f
             : .52f * (1 - t) / .52f;
         float radius = r * .07f * (.7f + 1.3f * ease(t));
-        radarArc(c, x, y, radius, 0, 360, alpha(sent, .15f * visibility), r * .1f);
+        coreGlow(c, x, y, radius + r * .10f, .10f * visibility);
         radarArc(c, x, y, radius, 0, 360, alpha(sent, visibility), r * .03f);
     }
 
