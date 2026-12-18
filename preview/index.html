@@ -31,6 +31,7 @@
     --muted-peach: color-mix(in srgb, var(--peach) 83%, black);
     --lavender: var(--periwinkle);
     --periwinkle: #8899ff;
+    --pulse-delay: 160ms;
     --amber: #ff9900;
     --alert-red: #d94f4f;
     --signal: var(--peach);
@@ -189,20 +190,20 @@
   .link-start-middle { stroke: var(--amber); --start-delay: 36ms; }
   .link-start-outer { stroke: var(--periwinkle); --start-delay: 72ms; }
   .luna[data-open] .link-start circle {
-    animation: link-start 460ms cubic-bezier(.45, 0, .2, 1) var(--start-delay, 0ms) both;
+    animation: link-start 460ms cubic-bezier(.45, 0, .2, 1) calc(var(--pulse-delay) + var(--start-delay, 0ms)) both;
   }
   .link-switch { stroke: var(--signal); }
-  .luna[data-open][data-repeat-sweep] .link-switch { animation: link-switch 460ms cubic-bezier(.45, 0, .2, 1) both; }
+  .luna[data-open][data-repeat-sweep] .link-switch { animation: link-switch 460ms cubic-bezier(.45, 0, .2, 1) var(--pulse-delay) both; }
   .luna:is([data-phase="idle"], [data-phase="error"]) :is(.link-start, .link-switch) { visibility: hidden; }
   .response-burst { fill: none; stroke: var(--amber); opacity: 0; pointer-events: none; }
   .response-burst circle { transform-origin: 110px 104px; opacity: 0; }
   .luna[data-open][data-response-burst] .response-burst { opacity: 1; }
   .luna[data-open][data-response-burst] .response-burst-wave {
-    animation: response-wave var(--burst-duration, 1100ms) cubic-bezier(.2, .65, .25, 1) var(--burst-delay, 0ms) both;
+    animation: response-wave var(--burst-duration, 1100ms) cubic-bezier(.2, .65, .25, 1) calc(var(--pulse-delay) + var(--burst-delay, 0ms)) both;
   }
   .response-burst-wave { filter: drop-shadow(0 0 3px var(--amber)); }
   .luna[data-open][data-response-burst] .response-burst-center {
-    animation: response-flash 850ms ease-out both;
+    animation: response-flash 850ms ease-out var(--pulse-delay) both;
     filter: drop-shadow(0 0 4px var(--amber));
   }
   .command-confirmation {
@@ -210,12 +211,12 @@
     transform-origin: 110px 104px; pointer-events: none;
   }
   .luna[data-open][data-command-confirmation] .command-confirmation {
-    animation: command-confirmation 650ms cubic-bezier(.3, 0, .35, 1) both;
+    animation: command-confirmation 650ms cubic-bezier(.3, 0, .35, 1) var(--pulse-delay) both;
   }
   .event-sweep { fill: none; opacity: 0; transform-origin: 110px 104px; pointer-events: none; }
   .speech-cue, .thinking-scan { stroke: var(--periwinkle); }
   .response-tail-wave { stroke: var(--amber); }
-  .luna[data-open][data-speech-cue] .speech-cue { animation: command-confirmation 600ms ease-out both; }
+  .luna[data-open][data-speech-cue] .speech-cue { animation: command-confirmation 600ms ease-out var(--pulse-delay) both; }
   .luna[data-open][data-thinking-scan] .thinking-scan { animation: thinking-scan 4s ease-in-out infinite; }
   .luna[data-open][data-response-tail] .response-tail-wave { animation: response-wave 1300ms ease-out both; }
   .core-disc {
@@ -271,7 +272,7 @@
     transition: stroke 250ms ease;
   }
   .luna[data-open]:is([data-phase="listening"], [data-phase="responding"]) .direction-wave {
-    animation: direction-wave 3s ease-in-out infinite;
+    animation: direction-wave 3s ease-in-out var(--pulse-delay) infinite;
   }
   .luna[data-phase="listening"] .direction-wave { animation-direction: reverse; }
   .core-responsive { transition: transform 165ms cubic-bezier(.16,.76,.26,1); }
@@ -336,13 +337,13 @@
   }
   .core-ring-outer { --ring-opacity: .30; }
   .luna[data-open] .core-ring {
-    animation: core-ring-pulse 2.5s ease-in-out infinite;
+    animation: core-ring-pulse var(--heart-period, 2.15s) ease-in-out infinite;
   }
   .core-optic {
     fill: var(--amber); opacity: .42;
     transition: fill 250ms ease;
   }
-  .luna[data-open] .core-optic { animation: core-dot-pulse 2.5s ease-in-out infinite; }
+  .luna[data-open] .core-optic { animation: core-dot-pulse var(--heart-period, 2.15s) ease-in-out infinite; }
   .core-meter {
     opacity: 0; stroke-dasharray: var(--link-meter, 0) 100;
     transform-origin: 110px 104px;
@@ -352,7 +353,7 @@
   .luna[data-phase="listening"] .core-meter-rx,
   .luna[data-phase="responding"] .core-meter-tx { opacity: 1; }
   .luna[data-open]:is([data-phase="listening"], [data-phase="responding"]) .core-pulse {
-    animation: link-pulse var(--pulse-period, 2.5s) ease-out infinite;
+    animation: link-pulse var(--pulse-period, 2.5s) ease-out var(--pulse-delay) infinite;
   }
   .luna[data-open][data-phase="listening"] .core-pulse { animation-direction: reverse; }
   .luna[data-open][data-phase="processing"] .core-pulse {
@@ -475,15 +476,17 @@
     100% { opacity: 0; transform: scale(1); }
   }
   @keyframes core-ring-pulse {
-    0%, 100% { transform: scale(1); opacity: var(--ring-opacity); }
-    42% {
+    0%, 22%, 42%, 100% { transform: scale(1); opacity: var(--ring-opacity); }
+    32% { transform: scale(1.06); opacity: calc(var(--ring-opacity) + .15); }
+    13% {
       transform: scale(1.1);
       opacity: calc(var(--ring-opacity) + .25);
     }
   }
   @keyframes core-dot-pulse {
-    0%, 100% { transform: scale(1); opacity: .42; }
-    42% { transform: scale(1.25); opacity: .85; }
+    0%, 22%, 42%, 100% { transform: scale(1); opacity: .42; }
+    32% { transform: scale(1.15); opacity: .68; }
+    13% { transform: scale(1.25); opacity: .85; }
   }
   @keyframes marker-breathe {
     0%, 100% { transform: scale(1); filter: brightness(.8); }
@@ -507,6 +510,26 @@
   }
   @media (max-width: 500px), (max-height: 460px) {
     .link-channel { font-size: 15px; }
+  }
+  .radar-fx { opacity: 0; transform-origin: 110px 104px; stroke: var(--signal); }
+  .luna[data-open]:is([data-phase="listening"],[data-phase="responding"],[data-phase="processing"]) .packet {
+    animation: packet 3.1s linear var(--fx-offset) infinite;
+  }
+  .luna[data-open][data-phase="responding"] .packet { animation-direction: reverse; }
+  .luna[data-open]:is([data-phase="listening"],[data-phase="responding"],[data-phase="processing"]) .flyby {
+    animation: flyby 5.7s linear var(--fx-offset) infinite;
+  }
+  .luna[data-open][data-phase="processing"] .sync { stroke: var(--amber); animation: sync 1.05s both; }
+  @keyframes sync { 21%,64% { opacity: .45; } }
+  @keyframes packet {
+    0% { opacity: 0; transform: rotate(0deg); }
+    26% { opacity: calc(.65 + .35 * var(--audio-drive, 0)); }
+    53%,100% { opacity: 0; transform: rotate(360deg); }
+  }
+  @keyframes flyby {
+    0% { opacity: 0; transform: rotate(0deg); }
+    12% { opacity: .52; }
+    24%,100% { opacity: 0; transform: rotate(180deg); }
   }
   @media (prefers-reduced-motion: reduce) {
     .luna, .luna *, .luna *::before { animation: none !important; transition: none !important; }
@@ -586,6 +609,15 @@
           </g>
           <circle class="core-index core-accent" cx="110" cy="104" r="22" pathLength="100"
             stroke-width="4.2" stroke-dasharray="14 36" stroke-dashoffset="7" />
+          <g class="radar-fx packet">
+            <circle cx="110" cy="104" r="89" stroke-width="1.6" stroke-dasharray="43 560" stroke-opacity=".48"/>
+            <circle cx="110" cy="104" r="89" stroke-width="2.7" stroke="white" stroke-dasharray="6 560" stroke-dashoffset="-40"/>
+          </g>
+          <g class="radar-fx flyby">
+            <circle cx="110" cy="104" r="65" stroke-width="41" stroke-dasharray="14 410" stroke-opacity=".38"/>
+            <path d="M154 114l40 9" stroke="white" stroke-width="2"/>
+          </g>
+          <circle class="radar-fx sync" cx="110" cy="104" r="89" stroke-width="1.1"/>
           <circle class="core-ring core-ring-outer core-accent" cx="110" cy="104" r="14" stroke-width="1.4242" />
           <circle class="core-ring core-accent" cx="110" cy="104" r="8" stroke-width="2.1325" />
           <circle class="core-optic" cx="110" cy="104" r="2.4" />
@@ -607,7 +639,7 @@
         <circle class="command-confirmation" cx="110" cy="104" r="78" pathLength="100"
           stroke-width="1.8" stroke-dasharray="18 7 12 13 18 7 12 13" />
         <circle class="event-sweep speech-cue" cx="110" cy="104" r="76" pathLength="100"
-          stroke-width="1.5" stroke-dasharray="8 92" />
+          stroke-width="1.5" stroke-opacity=".4" />
         <circle class="event-sweep thinking-scan" cx="110" cy="104" r="56" pathLength="100"
           stroke-width="1.3" stroke-dasharray="7 93" />
         <circle class="event-sweep response-tail-wave" cx="110" cy="104" r="78" pathLength="100"
@@ -761,10 +793,20 @@
       if (startedAt === undefined) startedAt = time;
       const progress = Math.min(1, (time - startedAt) / 400);
       const eased = progress * progress * (3 - 2 * progress);
+      if (!overlay.hasAttribute('data-open')) return;
+      const age = time - startedAt;
+      const lock = state === 'processing' ? Math.max(0, Math.min(1, age / 220, (1050 - age) / 380)) : 0;
       animations.forEach((animation, index) => {
-        animation.updatePlaybackRate(initialRates[index] + (target - initialRates[index]) * eased);
+        const cycle = [5000, 6700, 3900][index];
+        const active = (index === 0 && state === 'listening') || (index === 2 && state === 'responding');
+        const drift = .21 * Math.sin(time * 2 * Math.PI / cycle);
+        const free = 1 + drift + (active ? .32 * (lastLevel || 0) : 0);
+        const speed = lock ? free + (animation.effect.getTiming().duration / 16000 - free) * lock : free;
+        const rate = initialRates[index] + (target * speed - initialRates[index]) * eased;
+        if (animation.updatePlaybackRate) animation.updatePlaybackRate(rate);
+        else animation.playbackRate = rate;
       });
-      if (progress < 1) rotationRateFrame = requestAnimationFrame(update);
+      rotationRateFrame = requestAnimationFrame(update);
     }
     rotationRateFrame = requestAnimationFrame(update);
   }
@@ -865,6 +907,8 @@
     }
     overlay.style.setProperty('--meter-angle', Math.floor(Math.random() * 360) + 'deg');
     overlay.style.setProperty('--drift-offset', -Math.random() * 18 + 's');
+    overlay.style.setProperty('--fx-offset', -Math.random() * 18 + 's');
+    overlay.style.setProperty('--heart-period', (1.975 + Math.random() * .35) + 's');
     linkedAt = performance.now();
     voicePhaseStartedAt = undefined;
     updateLinkTime();
@@ -894,6 +938,7 @@
         dashboard.inert = true;
         overlay.inert = false;
         overlay.setAttribute('data-open', '');
+        setRotationSpeed(overlay.dataset.phase);
         requestAnimationFrame(fitRadarChart);
       } else if (data.overlay === 'hidden' && open) {
         if (overlay.dataset.phase !== 'error') phase('idle');

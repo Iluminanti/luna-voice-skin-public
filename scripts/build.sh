@@ -2,7 +2,7 @@
 set -eu
 
 project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-revision=2d9a2fd9fa66c7a82c3d83ae6658c2f3afe431dc
+revision=c5ea04f18d040be5c0bb6b551bc29265871100ac
 scratch=""
 if [ -z "${KIOSK_PLUGIN_SDK:-}" ]; then
     scratch=$(mktemp -d)

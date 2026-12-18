@@ -2,8 +2,36 @@ package local.luna;
 
 public final class RadarMotionCheck {
     public static void main(String[] args) {
-        require(RadarMotion.delayedPulse(0) == -250 && RadarMotion.delayedPulse(249) == -1
-            && RadarMotion.delayedPulse(250) == 0, "voice pulses begin after the 250 ms delay");
+        require(RadarMotion.delayedPulse(0) == -160 && RadarMotion.delayedPulse(159) == -1
+            && RadarMotion.delayedPulse(160) == 0, "voice pulses begin after the 160 ms delay");
+        RadarMotion fx = new RadarMotion();
+        fx.startSession(42);
+        fx.step(0, "listening", .02f, true, true);
+        require(fx.speechElapsed(0) == Long.MAX_VALUE, "threshold is exclusive");
+        fx.step(20, "listening", .5f, true, true);
+        fx.step(40, "listening", .9f, true, true);
+        require(fx.speechElapsed(40) == 20, "one speech ring per listening phase");
+        fx.step(60, "responding", .4f, true, true);
+        require(fx.switchElapsed(60) == 0 && fx.responseElapsed(60) == Long.MAX_VALUE,
+            "direct reply uses repeat sweep without processing burst");
+        fx.step(80, "processing", 0, true, true);
+        for (int t = 100; t <= 400; t += 20) fx.step(t, "processing", 0, true, true);
+        float a = fx.outer(), b = fx.inner(), c = fx.reverse();
+        fx.step(420, "processing", 0, true, true);
+        float delta = (fx.outer() - a + 360) % 360;
+        require(delta > 0 && Math.abs(delta - (fx.inner() - b + 360) % 360) < .001f
+            && Math.abs(delta - (c - fx.reverse() + 360) % 360) < .001f, "processing speed lock");
+        fx.step(1200, "processing", 0, true, true);
+        require(fx.lockStrength() == 0, "processing lock releases");
+        fx.startSession(15);
+        int peaks = 0;
+        boolean lit = false;
+        for (int t = 0; t <= 1950; t += 10) {
+            fx.step(t, "idle", 0, true, true);
+            if (!lit && fx.beat() > .4f) peaks++;
+            lit = fx.beat() > .4f;
+        }
+        require(peaks == 2, "double heartbeat");
         RadarMotion motion = new RadarMotion();
         motion.step(1000, "listening", 0, true, true);
         motion.step(1100, "listening", .8f, true, true);

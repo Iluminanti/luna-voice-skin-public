@@ -48,7 +48,7 @@ final class LunaView extends View {
     private static final float[] THINK_INNER = {27, 9, 21, 9, 24, 10};
     private static final float[] CENTER_INDEX = {14, 36};
     private static final float[] WAVE_DASH = {18, 7, 12, 13, 18, 7, 12, 13};
-    private static final float[] SPEECH_DASH = {8, 92}, TAIL_DASH = {22, 8, 20, 50};
+    private static final float[] TAIL_DASH = {22, 8, 20, 50};
     private static final float[] VOICE_PULSE = {14, 8, 25, 53};
     private static final float[] THINKING_PULSE = {17, 83};
     private static final float[] OPEN_INNER = {27, 9, 21, 9, 24, 10};
@@ -61,6 +61,7 @@ final class LunaView extends View {
 
     LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked) {
         super(context);
+        if (!docked) setBackgroundColor(android.graphics.Color.BLACK);
         this.source = source;
         this.docked = docked;
         density = getResources().getDisplayMetrics().density;
@@ -369,6 +370,34 @@ final class LunaView extends View {
                     alpha(accent, .35f * (float) Math.sin(Math.PI * scan)), r * .013f);
             }
         }
+        beat = animate ? radarMotion.beat() : 0;
+        if (animate && (rxActive || txActive || thinking)) {
+            int signal = txActive ? sent : received;
+            float packet = radarMotion.packet();
+            if (packet < 1) {
+                float head = seed + (txActive ? -1 : 1) * packet * 360;
+                float light = (float) Math.sin(Math.PI * packet) * (.65f + .35f * envelope);
+                for (int i = 0; i < 6; i++) {
+                    float angle = head + (txActive ? i : -i) * 5;
+                    radarArc(c, x, y, r * .89f, angle, 4,
+                        alpha(i == 0 ? 0xffffffff : signal, light * (6 - i) / 6), r * (i == 0 ? .027f : .016f));
+                }
+            }
+            float scan = radarMotion.scan();
+            if (scan < 1) {
+                float angle = seed + 180 * scan;
+                float light = .52f * (float) Math.sin(Math.PI * scan);
+                for (int i = 0; i < 4; i++) {
+                    radarArc(c, x, y, r * (.50f + .105f * i), angle - 12, 12,
+                        alpha(signal, light * .38f), r * .10f);
+                    radarArc(c, x, y, r * (.50f + .105f * i), angle, 2,
+                        alpha(0xffffffff, light), r * .09f);
+                }
+            }
+            if (thinking)
+                radarArc(c, x, y, r * .89f, 0, 360, alpha(sent, .45f * radarMotion.lockStrength()), r * .011f);
+        }
+        if (beat > 0) radarArc(c, x, y, r * .105f, 0, 360, alpha(sent, .16f * beat), r * .14f);
         float heartbeatScale = animate ? 1 + .10f * beat : 1;
         radarArc(c, x, y, r * .14f * heartbeatScale, 0, 360, alpha(sent, discOpacity * (.30f + .25f * beat)), r * .014242f);
         radarArc(c, x, y, r * .08f * heartbeatScale, 0, 360, alpha(sent, discOpacity * (.64f + .25f * beat)), r * .021325f);
@@ -386,7 +415,7 @@ final class LunaView extends View {
                 openingCue(c, x, y, r, .56f, RadarMotion.delayedPulse(opening) - 36, sent, OPEN_MIDDLE);
                 openingCue(c, x, y, r, .84f, RadarMotion.delayedPulse(opening) - 72, received, OPEN_OUTER);
             }
-            inwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.speechElapsed(now)), 600, received, .7f, SPEECH_DASH);
+            inwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.speechElapsed(now)), 600, received, .28f, null);
             inwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.commandElapsed(now)), 650, received, .7f, WAVE_DASH);
             outwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.responseElapsed(now)), 1100, sent, 1f);
             outwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.responseElapsed(now)) - 160, 1500, sent, .55f);
@@ -409,8 +438,10 @@ final class LunaView extends View {
     private void inwardCue(Canvas c, float x, float y, float r, long elapsed, long duration, int color, float strength, float[] pattern) {
         if (elapsed < 0 || elapsed > duration) return;
         float t = elapsed / (float) duration;
-        drawPattern(c, x, y, r * .78f * (1 - .8f * ease(t)), 0, pattern,
-            alpha(color, strength * (float) Math.sin(Math.PI * t)), r * .018f);
+        float radius = r * .78f * (1 - .8f * ease(t));
+        int tint = alpha(color, strength * (float) Math.sin(Math.PI * t));
+        if (pattern == null) radarArc(c, x, y, radius, 0, 360, tint, r * .015f);
+        else drawPattern(c, x, y, radius, 0, pattern, tint, r * .018f);
     }
 
     private void outwardCue(Canvas c, float x, float y, float r, long elapsed, long duration, int color, float strength) {

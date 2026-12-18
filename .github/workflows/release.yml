@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: jxlarrea/kiosk-satellite-plugins
-          ref: 2d9a2fd9fa66c7a82c3d83ae6658c2f3afe431dc
+          ref: c5ea04f18d040be5c0bb6b551bc29265871100ac
           path: .kiosk-sdk
       - uses: actions/setup-java@v4
         with:

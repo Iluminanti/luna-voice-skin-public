@@ -2,7 +2,7 @@ package local.luna;
 
 /** Continuous radar timing independent of drawing and host callback timing. */
 final class RadarMotion {
-    static final long VOICE_PULSE_DELAY_MS = 250;
+    static final long VOICE_PULSE_DELAY_MS = 160;
     static long delayedPulse(long age) { return age - VOICE_PULSE_DELAY_MS; }
     // Same-radius relay patterns; their visible intervals must not overlap.
     static final float[] RELAY_RX = {22, 24, 18, 36};
@@ -13,6 +13,7 @@ final class RadarMotion {
     private String phase = "";
     private float envelope, rate = 1, outer, reverse, inner, rx = .75f, tx = .75f, thinking, rxCell, txCell;
     private float outerPeriod = 18000, reversePeriod = 28000, innerPeriod = 12000, driftOffset;
+    private float elapsed, lock, heart;
     private boolean speechShown, voiceSeen;
 
     void startSession(long seed) {
@@ -24,6 +25,7 @@ final class RadarMotion {
         innerPeriod = 11000 + random.nextFloat() * 3000;
         inner = random.nextFloat() * 360;
         driftOffset = random.nextFloat() * 18000;
+        elapsed = lock = heart = 0;
         last = -1;
         phaseStarted = 0;
         phase = "";
@@ -72,9 +74,15 @@ final class RadarMotion {
             thinking += (("processing".equals(next) ? 1f : 0f) - thinking) * approach(dt, 180);
             rxCell += (("listening".equals(next) ? 1f : 0f) - rxCell) * approach(dt, 100);
             txCell += (("responding".equals(next) ? 1f : 0f) - txCell) * approach(dt, 100);
-            outer = wrap(outer + dt * 360f / outerPeriod * rate);
-            reverse = wrap(reverse - dt * 360f / reversePeriod * rate);
-            inner = wrap(inner + dt * 360f / innerPeriod * rate);
+            elapsed += dt;
+            float age = now - phaseStarted;
+            lock = "processing".equals(next) ? clamp(age / 220) * clamp((1050 - age) / 380) : 0;
+            float t = elapsed + driftOffset;
+            float travel = dt * 360f * rate;
+            outer = wrap(outer + travel * speed(outerPeriod, t, 5000, rxCell));
+            reverse = wrap(reverse - travel * speed(reversePeriod, t, 6700, 0));
+            inner = wrap(inner + travel * speed(innerPeriod, t, 3900, txCell));
+            heart = (heart + dt / (2150 + 175 * wave(t, 9300))) % 1;
         } else {
             rx = targetRx;
             tx = targetTx;
@@ -83,6 +91,29 @@ final class RadarMotion {
             txCell = "responding".equals(next) ? 1 : 0;
         }
     }
+
+    private static float wave(float time, float period) {
+        return (float) Math.sin(time * 2 * Math.PI / period);
+    }
+
+    private float speed(float period, float time, float cycle, float channel) {
+        float free = (1 + .21f * wave(time, cycle) + .32f * envelope * channel) / period;
+        // Match angular speeds briefly without snapping angles or reversing direction.
+        return free + (1f / 16000 - free) * lock;
+    }
+
+    float beat() {
+        return pulse(.13f, .13f) + .62f * pulse(.32f, .10f);
+    }
+
+    private float pulse(float center, float width) {
+        float v = clamp(1 - Math.abs(heart - center) / width);
+        return v * v * (3 - 2 * v);
+    }
+
+    float packet() { return ((elapsed + driftOffset) % 3100) / 1650; }
+    float scan() { return ((elapsed + driftOffset) % 5700) / 1350; }
+    float lockStrength() { return lock; }
 
     float level() { return envelope; }
     float rx() { return rx; }

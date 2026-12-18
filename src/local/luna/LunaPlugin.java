@@ -223,6 +223,13 @@ public class LunaPlugin implements KioskPlugin {
                                    : OverlaySpec.fullScreen();
         spec.onTop(true).touchable(false).closeOnBack(false)
             .enter(switching ? OverlaySpec.NONE : OverlaySpec.FADE).exit(OverlaySpec.FADE).transitionDuration(280);
+        if (!docked) {
+            try {
+                spec.opaque(true);
+            } catch (LinkageError olderHost) {
+                // Older hosts keep drawing the dashboard under the skin.
+            }
+        }
         host.showOverlay(KEY, spec, createOverlayFactory(asset, docked));
     }
 

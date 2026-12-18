@@ -15,7 +15,6 @@ html = html.replace(font_path, 'data:font/ttf;base64,' + font)
 html = html.replace(autoplay, '')
 html = html.replace("const animation = element.getAnimations().find", "const animation = (element.getAnimations ? element.getAnimations() : []).find")
 html = html.replace("element.getAnimations().find(animation => animation.animationName === 'core-turn')", "(element.getAnimations ? element.getAnimations() : []).find(animation => animation.animationName === 'core-turn')")
-html = html.replace("animation.updatePlaybackRate(initialRates[index] + (target - initialRates[index]) * eased);", "if (animation.updatePlaybackRate) animation.updatePlaybackRate(initialRates[index] + (target - initialRates[index]) * eased); else animation.playbackRate = initialRates[index] + (target - initialRates[index]) * eased;")
 html = html.replace('</style>', '''
   .dashboard, .preview-controls, .simulate-voice { display: none !important; }
   .transcript { font-size: calc(clamp(20px, min(5.15vi, 6dvh), 48px) * var(--prototype-text-scale, 1)); }

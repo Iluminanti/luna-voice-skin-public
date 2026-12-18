@@ -47,6 +47,7 @@ public final class VoiceLifecycleCheck {
         response("getVoiceState", "skinSelected", false, "overlay", "hidden", "state", "idle");
         response("getVoiceState", "skinSelected", true, "overlay", "hidden", "state", "idle");
         response("getVoiceText", "command", "stale snapshot");
+        if (!Boolean.getBoolean("luna.legacySdk")) require(spec.opaque(), "opaque fullscreen");
         require(shown == 1 && hidden == 0 && !spec.touchable() && !spec.closeOnBack()
             && OverlaySpec.LAYER_TOP.equals(spec.layer()) && spec.width() == OverlaySpec.FILL, "full overlay spec");
         require(frame().rx == 82 && frame().phase.equals("listening")
@@ -58,6 +59,7 @@ public final class VoiceLifecycleCheck {
         event("text", "answer", "Hotovo.", "streaming", true);
         event("level", "level", .36);
         event("overlay", "overlay", "docked");
+        if (!Boolean.getBoolean("luna.legacySdk")) require(!spec.opaque(), "transparent dock");
         require(shown == 2 && OverlaySpec.BOTTOM.equals(spec.anchor()) && OverlaySpec.NONE.equals(spec.enter())
             && frame().tx == 36 && frame().answer.equals("Hotovo."), "docked switch preserves turn");
         event("appearance", "reactive", false, "theme", "light", "textScale", 1.4);
