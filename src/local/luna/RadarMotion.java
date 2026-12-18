@@ -126,6 +126,17 @@ final class RadarMotion {
     float packet() { return (packetClock() % 3100) / 1650; }
     boolean orangePacket() { return packetClock() % 6200 >= 3100; }
     float tilt() { return 7 * envelope + 11 * thinking; }
+    static float boot(long age, int delay, boolean animate) {
+        if (!animate) return 1;
+        float t = clamp((age - delay) / 260f);
+        return t * t * (3 - 2 * t);
+    }
+
+    static float bootPulse(long age, boolean animate) {
+        if (!animate) return 0;
+        return flash(age, 260) + .55f * flash(age - 600, 220);
+    }
+
     float breathing() { return .005f * wave(packetClock(), 5400); }
 
     float inertia(long now) {

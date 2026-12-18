@@ -32,6 +32,16 @@ public final class RadarMotionCheck {
             lit = fx.beat() > .4f;
         }
         require(peaks == 2, "double heartbeat");
+        require(RadarMotion.boot(0, 270, false) == 1, "reduced motion skips boot");
+        require(RadarMotion.boot(200, 90, true) > RadarMotion.boot(200, 180, true)
+            && RadarMotion.boot(200, 270, true) == 0, "rings light from inside out");
+        require(RadarMotion.boot(530, 270, true) == 1 && RadarMotion.boot(820, 560, true) == 1,
+            "boot settles at full brightness");
+        require(RadarMotion.bootPulse(130, true) == 1 && RadarMotion.bootPulse(500, true) == 0
+            && RadarMotion.bootPulse(710, true) == .55f && RadarMotion.bootPulse(820, true) == 0
+            && RadarMotion.bootPulse(130, false) == 0, "ignition and softer ready pulse");
+        require(RadarMotion.boot(440, 300, true) > 0 && RadarMotion.boot(440, 460, true) == 0,
+            "labels precede metric values");
         RadarMotion flow = new RadarMotion();
         flow.startSession(72);
         flow.step(0, "listening", .4f, true, true);

@@ -51,9 +51,6 @@ final class LunaView extends View {
     private static final float[] TAIL_DASH = {22, 8, 20, 50};
     private static final float[] VOICE_PULSE = {14, 8, 25, 53};
     private static final float[] THINKING_PULSE = {17, 83};
-    private static final float[] OPEN_INNER = {27, 9, 21, 9, 24, 10};
-    private static final float[] OPEN_MIDDLE = {19, 9, 27, 9, 27, 9};
-    private static final float[] OPEN_OUTER = {32, 7, 19, 9, 24, 9};
     private final float[] outerPattern = new float[6], innerPattern = new float[6];
     private final float[] relayRxPattern = new float[4], relayTxPattern = new float[4];
     private int backdrop, primary, secondary, received, sent, accent, grid;
@@ -119,6 +116,9 @@ final class LunaView extends View {
         float y = compact ? 10 : clamp(h * .038f, 16, 50);
         float header = clamp(h * .05f, 28, 54);
         drawMasthead(c, left, right, y + header / 2, f.textScale, width);
+        long age = now - f.openedAt;
+        if (animate && age < 360)
+            rectangle(c, 0, 0, w, y + header, alpha(backdrop, 1 - RadarMotion.boot(age, 100, true)));
         y += header + (compact ? 6 : clamp(h * .022f, 8, 26));
         // LCARS ACCESS is 49 px on the dashboard's 800 px design canvas.
         float title = clamp(w * .06125f, 18, 49);
@@ -136,25 +136,28 @@ final class LunaView extends View {
         y += subtitleHeight + bandGap;
         float seam = clamp(w * .0065f, 4, 8), band = clamp(h * .004f, 3, 6);
         float usable = width - seam * 2;
-        rectangle(c, left, y, left + usable * .68f, y + band, primary);
-        rectangle(c, left + usable * .68f + seam, y, left + usable * .77f + seam, y + band, primary);
-        rectangle(c, left + usable * .77f + seam * 2, y, right, y + band, primary);
+        float split = left + usable * .68f, end = left + usable * .77f + seam;
+        rectangle(c, left, y, left + (split - left) * RadarMotion.boot(age, 180, animate), y + band, primary);
+        rectangle(c, split + seam, y, split + seam + (end - split - seam) * RadarMotion.boot(age, 225, animate), y + band, primary);
+        rectangle(c, end + seam, y, end + seam + (right - end - seam) * RadarMotion.boot(age, 270, animate), y + band, primary);
         y += band + bandGap;
 
         float dialogSize = (compact ? 19 : clamp(Math.min(w * .0515f, h * .06f), 20, 48)) * f.textScale;
         float foot = h - clamp(h * .046f, 16, 58) - 25;
         // Match --link-columns from the approved HTML and keep the chart square.
-        float dialColumn = Math.max(60, Math.min(width * .28f, clamp(h * .24f, 90, 204)));
+        float dialColumn = Math.max(90, Math.min(width * .28f, clamp(h * .24f, 90, 204)));
         float labelSize = clamp(w * .020f, 11, 18) * f.textScale;
         float heading = Math.max(labelSize * 1.65f, compact ? 21 : clamp(h * .045f, 25, 50));
         dialColumn = Math.min(dialColumn, Math.max(1, foot - y - dialogSize - 48));
         float tableHeight = dialColumn;
-        heading = Math.min(heading, tableHeight * .42f);
+        heading = Math.min(heading, tableHeight * .26f);
         drawTable(c, left, y, width, dialColumn, dialColumn, tableHeight, heading, labelSize, f, now);
         float dialogTop = y + tableHeight + (compact ? 12 : clamp(h * .032f, 16, 38));
         float dialogBottom = foot - (compact ? 12 : clamp(h * .047f, 20, 52));
         drawDialog(c, left, dialogTop, width, dialogBottom, dialogSize, labelSize, f);
         drawRail(c, left, right, foot, f, labelSize);
+        if (animate && age < 820)
+            rectangle(c, 0, foot, w, h, alpha(backdrop, 1 - RadarMotion.boot(age, 560, true)));
     }
 
     private void drawMasthead(Canvas c, float left, float right, float y, float scale, float width) {
@@ -189,16 +192,9 @@ final class LunaView extends View {
         }
         drawDial(c, centerX, centerY, radius, f, now, true);
         c.restore();
-        line(c, x, y, right, y, grid, 1);
-        line(c, x, bottom, right, bottom, grid, 1);
-        line(c, x, y, x, bottom, grid, 1);
-        line(c, right, y, right, bottom, grid, 1);
-        line(c, divider, y, divider, bottom, grid, 1);
-        line(c, divider, y + heading, right, y + heading, grid, 1);
-
         float rightWidth = width - column, cell = rightWidth / 3;
         float codeWidth = Math.min(rightWidth * .32f, Math.max(52, 5.2f * labelSize));
-        float headingFont = labelSize * 1.12f;
+        float headingFont = Math.min(labelSize * 1.12f, heading * .61f);
         rectangle(c, divider + .5f, y + .5f, divider + codeWidth, y + heading - .5f, accent);
         caption(c, "04-COM", divider + codeWidth / 2, y + heading / 2,
             fitCaption("04-COM", headingFont, codeWidth - 10, TEXT_TRACKING), backdrop, Paint.Align.CENTER, true, TEXT_TRACKING);
@@ -213,23 +209,37 @@ final class LunaView extends View {
         caption(c, linkStatus, right - 9, y + heading / 2,
             statusSize, signal(f), Paint.Align.RIGHT, true, TEXT_TRACKING);
         float readoutY = y + heading + (height - heading) * .5f;
-        drawMetric(c, divider, y + heading, bottom, readoutY, cell, "RX PEAK", rxPeakText.percent(f.rx),
+        long age = now - f.openedAt;
+        float values = RadarMotion.boot(age, 460, animate);
+        drawMetric(c, values, divider, y + heading, bottom, readoutY, cell, "RX PEAK", rxPeakText.percent(f.rx),
             radarMotion.rxCell(), received, labelSize, f, "RX TIME", f.rxMillis == 0 && !"listening".equals(f.phase) ? "—" : rxTimeText.duration(f.rxMillis + ("listening".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
-        drawMetric(c, divider + cell, y + heading, bottom, readoutY, cell, "TX PEAK", txPeakText.percent(f.tx),
+        drawMetric(c, values, divider + cell, y + heading, bottom, readoutY, cell, "TX PEAK", txPeakText.percent(f.tx),
             radarMotion.txCell(), sent, labelSize, f, "TX TIME", f.txMillis == 0 && !"responding".equals(f.phase) ? "—" : txTimeText.duration(f.txMillis + ("responding".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
         long seconds = Math.max(0, ("idle".equals(f.phase) && f.phaseAt > f.openedAt ? f.phaseAt : now) - f.openedAt) / 1000;
-        drawMetric(c, divider + 2 * cell, y + heading, bottom, readoutY, cell,
+        drawMetric(c, values, divider + 2 * cell, y + heading, bottom, readoutY, cell,
             "LINK TIME", linkTimeText.clock(seconds), 0, primary, labelSize, f, "PROCESS", f.processMillis < 0 ? "—" : processText.process(f.processMillis));
+        // Reveal the readout inside a stable frame, including during the first host fade.
+        if (animate && age < 560)
+            rectangle(c, divider, y, right, bottom, alpha(backdrop, 1 - RadarMotion.boot(age, 300, true)));
+        line(c, x, y, right, y, grid, 1);
+        line(c, x, bottom, right, bottom, grid, 1);
+        line(c, x, y, x, bottom, grid, 1);
+        line(c, right, y, right, bottom, grid, 1);
+        line(c, divider, y, divider, bottom, grid, 1);
+        line(c, divider, y + heading, right, y + heading, grid, 1);
+
+        line(c, divider + cell, y + heading, divider + cell, bottom, grid, 1);
+        line(c, divider + 2 * cell, y + heading, divider + 2 * cell, bottom, grid, 1);
     }
 
-    private void drawMetric(Canvas c, float x, float top, float bottom, float y, float width,
+    private void drawMetric(Canvas c, float values, float x, float top, float bottom, float y, float width,
                             String label, String value, float activation, int channelColor, float labelSize, LunaPlugin.Frame f,
                             String detail, String detailValue) {
         if (activation > .001f) {
             rectangle(c, x + .5f, top + .5f, x + width, bottom,
                 blend(backdrop, channelColor, activation * (.10f + .04f * envelope)));
         }
-        line(c, x, top, x, bottom, grid, 1);
+
         float inset = clamp(width * .09f, 6, 18);
         float availableWidth = Math.max(1, width - inset * 2);
         float cellHeight = Math.max(1, bottom - top);
@@ -241,7 +251,6 @@ final class LunaView extends View {
         valueSize = fitCaption(value, valueSize, availableWidth, TEXT_TRACKING);
         detailSize = fitCaption(detail, detailSize, availableWidth, TEXT_TRACKING);
         detailValueSize = fitCaption(detailValue, detailValueSize, availableWidth, TEXT_TRACKING);
-        boolean showDetail = cellHeight > labelSize * 4.3f;
         float labelHeight = boldTextHeight(captionSize);
         float valueHeight = boldTextHeight(valueSize);
         float detailHeight = boldTextHeight(detailSize);
@@ -249,7 +258,7 @@ final class LunaView extends View {
         float pairGap = Math.max(1, captionSize * .20f);
         float groupGap = Math.max(captionSize * .65f, cellHeight * .06f);
         float contentHeight = labelHeight + pairGap + valueHeight;
-        if (showDetail) contentHeight += groupGap + detailHeight + pairGap + detailValueHeight;
+        contentHeight += groupGap + detailHeight + pairGap + detailValueHeight;
         // Fit the complete stack inside the cell when the host enlarges text.
         float fit = Math.min(1, cellHeight * .86f / Math.max(1, contentHeight));
         captionSize *= fit;
@@ -272,21 +281,21 @@ final class LunaView extends View {
             labelColor, Paint.Align.LEFT, true, TEXT_TRACKING);
         rowY += labelHeight + pairGap;
         caption(c, value, x + inset, rowY + valueHeight / 2, valueSize,
-            mainColor, Paint.Align.LEFT, true, TEXT_TRACKING);
+            alpha(mainColor, values), Paint.Align.LEFT, true, TEXT_TRACKING);
         paint.clearShadowLayer();
         rowY += valueHeight + groupGap;
-        if (showDetail) {
-            caption(c, detail, x + inset, rowY + detailHeight / 2, detailSize,
-                alpha(labelColor, .8f), Paint.Align.LEFT, true, TEXT_TRACKING);
-            rowY += detailHeight + pairGap;
-            caption(c, detailValue, x + inset, rowY + detailValueHeight / 2, detailValueSize,
-                alpha(mainColor, .75f), Paint.Align.LEFT, true, TEXT_TRACKING);
-        }
+        caption(c, detail, x + inset, rowY + detailHeight / 2, detailSize,
+            alpha(labelColor, .8f), Paint.Align.LEFT, true, TEXT_TRACKING);
+        rowY += detailHeight + pairGap;
+        caption(c, detailValue, x + inset, rowY + detailValueHeight / 2, detailValueSize,
+            alpha(mainColor, .75f * values), Paint.Align.LEFT, true, TEXT_TRACKING);
     }
 
     private void drawDial(Canvas c, float x, float y, float r, LunaPlugin.Frame f, long now, boolean full) {
         long opening = Math.max(0, now - f.openedAt);
-        float unfold = animate ? ease(opening / 460f) : 1;
+        float innerBoot = RadarMotion.boot(opening, 90, animate);
+        float relayBoot = RadarMotion.boot(opening, 180, animate);
+        float outerBoot = RadarMotion.boot(opening, 270, animate);
         boolean rxActive = "listening".equals(f.phase), txActive = "responding".equals(f.phase);
         boolean thinking = "processing".equals(f.phase);
         if (full) {
@@ -303,7 +312,6 @@ final class LunaView extends View {
                 txActive ? accent : alpha(accent, .50f), true);
         }
         c.save();
-        c.scale(.08f + .92f * unfold, .08f + .92f * unfold, x, y);
         float voiceScale = animate ? 1 + radarMotion.breathing() + .045f * envelope : 1;
         c.scale(voiceScale, voiceScale, x, y);
         float pulseTime = (opening % 2500) / 2500f;
@@ -311,9 +319,9 @@ final class LunaView extends View {
         float drift = animate ? -7f * (float) Math.cos((opening + radarMotion.driftOffset()) * (2 * Math.PI / 18000)) : 0;
         float seed = (f.openedAt % 997) * 360f / 997f;
         float tilt = animate ? radarMotion.tilt() + radarMotion.inertia(now) : 0;
-        float outer = animate ? radarMotion.outer() + tilt : 0;
-        float reverse = animate ? radarMotion.reverse() - tilt * .65f : 0;
-        float inner = animate ? radarMotion.inner() + tilt * 1.25f : 0;
+        float outer = animate ? radarMotion.outer() + tilt - 12 * (1 - outerBoot) : 0;
+        float reverse = animate ? radarMotion.reverse() + 10 * (1 - relayBoot) - tilt * .65f : 0;
+        float inner = animate ? radarMotion.inner() + tilt * 1.25f - 8 * (1 - innerBoot) : 0;
         int rxColor = rxActive && f.reactive ? blend(backdrop, received, 1 - .35f * envelope) : received;
         int txColor = txActive && f.reactive ? blend(backdrop, sent, 1 - .35f * envelope) : sent;
         float discOpacity = "idle".equals(f.phase) ? .8f : 1;
@@ -328,21 +336,21 @@ final class LunaView extends View {
         RadarMotion.mixPattern(RadarMotion.RELAY_RX, RadarMotion.THINK_RX, radarMotion.thinking(), relayRxPattern);
         RadarMotion.mixPattern(RadarMotion.RELAY_TX, RadarMotion.THINK_TX, radarMotion.thinking(), relayTxPattern);
         if (animate && rxActive && envelope > .01f)
-            glowPattern(c, x, y, r * .826f, outer, outerPattern, received, r * .038f, envelope);
-        drawPattern(c, x, y, r * .826f, outer, outerPattern, alpha(rxColor, rxLight),
+            glowPattern(c, x, y, r * .826f, outer, outerPattern, received, r * .038f, envelope * outerBoot);
+        drawPattern(c, x, y, r * .826f, outer, outerPattern, alpha(rxColor, rxLight * outerBoot),
             r * (.038f + (rxActive ? .007f * envelope : 0)));
         drawPattern(c, x, y, r * .742f, reverse + drift, PASSIVE_OUTER,
-            alpha(passiveColor, .55f * passiveMarker), r * .039675f);
+            alpha(passiveColor, .55f * passiveMarker * relayBoot), r * .039675f);
         drawPattern(c, x, y, r * .635f, reverse + 28.8f, relayRxPattern,
-            alpha(rxColor, rxLight * marker), r * .119025f);
+            alpha(rxColor, rxLight * marker * relayBoot), r * .119025f);
         drawPattern(c, x, y, r * .635f, reverse + 28.8f, relayTxPattern,
-            alpha(txColor, txLight * marker), r * .119025f);
+            alpha(txColor, txLight * marker * relayBoot), r * .119025f);
         if (animate && txActive && envelope > .01f)
-            glowPattern(c, x, y, r * .455f, inner, TX_INNER, sent, r * .032f, envelope);
-        drawPattern(c, x, y, r * .455f, inner, TX_INNER, alpha(txColor, txLight),
+            glowPattern(c, x, y, r * .455f, inner, TX_INNER, sent, r * .032f, envelope * innerBoot);
+        drawPattern(c, x, y, r * .455f, inner, TX_INNER, alpha(txColor, txLight * innerBoot),
             r * (.032f + (txActive ? .005f * envelope : 0)));
         drawPattern(c, x, y, r * .304f, inner + 32.4f, innerPattern,
-            alpha(passiveColor, .66f * passiveMarker), r * .038f);
+            alpha(passiveColor, .66f * passiveMarker * innerBoot), r * .038f);
         boolean responseTail = "idle".equals(f.phase) && radarMotion.tailElapsed(now) != Long.MAX_VALUE;
         drawPattern(c, x, y, r * .22f, -25.2f, CENTER_INDEX,
             alpha(txActive || responseTail ? sent : accent, discOpacity * (.45f + .42f * envelope)), r * .042f);
@@ -371,13 +379,17 @@ final class LunaView extends View {
                     alpha(accent, .35f * (float) Math.sin(Math.PI * scan)), r * .013f);
             }
         }
-        beat = animate ? radarMotion.beat() : 0;
+        float ignition = RadarMotion.bootPulse(opening, animate);
+        beat = animate ? Math.max(ignition, radarMotion.beat() * ease((opening - 820) / 260f)) : 0;
+        if (ignition > 0)
+            radarArc(c, x, y, r * (.085f + .045f * ignition), 0, 360,
+                alpha(sent, .28f * ignition), r * .15f);
         if (animate && (rxActive || txActive || thinking)) {
             float packet = radarMotion.packet();
             if (packet < 1) {
                 int signal = (txActive || (thinking && radarMotion.orangePacket())) ? sent : received;
                 float head = seed + (txActive ? -1 : 1) * packet * 360;
-                float light = (float) Math.sin(Math.PI * packet) * (.85f + .15f * envelope);
+                float light = outerBoot * (float) Math.sin(Math.PI * packet) * (.85f + .15f * envelope);
                 radarArc(c, x, y, r * .89f, head - 2, 13, alpha(signal, light * .18f), r * .065f);
                 radarArc(c, x, y, r * .89f, head, 9, alpha(signal, light), r * .028f);
                 for (int i = 0; i < 6; i++) {
@@ -387,7 +399,7 @@ final class LunaView extends View {
                 }
             }
             if (thinking)
-                radarArc(c, x, y, r * .89f, 0, 360, alpha(sent, .45f * radarMotion.lockStrength()), r * .011f);
+                radarArc(c, x, y, r * .89f, 0, 360, alpha(sent, .45f * outerBoot * radarMotion.lockStrength()), r * .011f);
         }
         if (animate) {
             // Light existing arcs in sequence, following their actual rotation.
@@ -396,6 +408,7 @@ final class LunaView extends View {
                 float in = radarMotion.incoming(now, ring);
                 float out = radarMotion.outgoing(now, ring);
                 float light = .48f * Math.max(in, out) + .17f * radarMotion.activity(ring);
+                light *= ring == 0 ? innerBoot : ring == 1 ? relayBoot : outerBoot;
                 if (light < .005f) continue;
                 float radius = ring == 0 ? .455f : ring == 1 ? .635f : .826f;
                 float angle = ring == 0 ? inner : ring == 1 ? reverse + 28.8f : outer;
@@ -421,11 +434,6 @@ final class LunaView extends View {
         // The SVG's event waves sit outside the breathing core transform.
         c.restore();
         if (animate) {
-            if (!"idle".equals(f.phase)) {
-                openingCue(c, x, y, r, .32f, RadarMotion.delayedPulse(opening), received, OPEN_INNER);
-                openingCue(c, x, y, r, .56f, RadarMotion.delayedPulse(opening) - 36, sent, OPEN_MIDDLE);
-                openingCue(c, x, y, r, .84f, RadarMotion.delayedPulse(opening) - 72, received, OPEN_OUTER);
-            }
             inwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.speechElapsed(now)), 600, received, .28f, null);
             inwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.commandElapsed(now)), 650, received, .7f, WAVE_DASH);
             outwardCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.responseElapsed(now)), 1100, sent, 1f);
@@ -434,16 +442,6 @@ final class LunaView extends View {
             if (rxActive || txActive) switchCue(c, x, y, r, RadarMotion.delayedPulse(radarMotion.switchElapsed(now)), rxActive ? received : sent);
             responseFlash(c, x, y, r, RadarMotion.delayedPulse(radarMotion.responseElapsed(now)));
         }
-    }
-
-    private void openingCue(Canvas c, float x, float y, float r, float radius, long elapsed, int color, float[] pattern) {
-        if (elapsed < 0 || elapsed > 460) return;
-        float t = elapsed / 460f;
-        float visibility = t < .32f ? t / .32f : t < .51f ? 1 - .18f * (t - .32f) / .19f
-            : .82f * (1 - t) / .49f;
-        float stroke = t < .51f ? .06f - .028f * t / .51f : .032f - .022f * (t - .51f) / .49f;
-        drawPattern(c, x, y, r * radius * (.08f + .96f * ease(t)), 0, pattern,
-            alpha(color, visibility), r * stroke);
     }
 
     private void inwardCue(Canvas c, float x, float y, float r, long elapsed, long duration, int color, float strength, float[] pattern) {
@@ -475,9 +473,9 @@ final class LunaView extends View {
     }
 
     private void tailCue(Canvas c, float x, float y, float r, long elapsed) {
-        if (elapsed < 0 || elapsed > 1300) return;
-        float t = elapsed / 1300f;
-        drawPattern(c, x, y, r * .78f * (.1f + .9f * ease(t)), 0, TAIL_DASH,
+        if (elapsed < 0 || elapsed > 360) return;
+        float t = elapsed / 360f;
+        drawPattern(c, x, y, r * .78f * (1 - .84f * ease(t)), 0, TAIL_DASH,
             alpha(sent, .3f * (float) Math.sin(Math.PI * t)), r * .015f);
     }
 

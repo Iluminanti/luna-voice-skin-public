@@ -41,7 +41,7 @@
     --band: clamp(3px, .4dvh, 6px);
     --seam: clamp(4px, .65vi, 8px);
     --grid-stroke: color-mix(in srgb, var(--peach) 23%, black);
-    --link-columns: clamp(60px, 28%, clamp(90px, 24dvh, 204px)) minmax(0, 1fr);
+    --link-columns: clamp(90px, 28%, clamp(90px, 24dvh, 204px)) minmax(0, 1fr);
     --readout-inset: clamp(7px, 2vi, 20px);
     position: fixed; inset: 0;
     box-sizing: border-box;
@@ -112,7 +112,7 @@
     border: 1px solid var(--grid-stroke);
   }
   .link-chart {
-    display: grid; place-items: center; min-height: 0;
+    display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; min-height: 0;
     border-inline-end: 1px solid var(--grid-stroke);
   }
   .link-indicator { --signal: var(--periwinkle); display: block; width: 100%; height: 100%; }
@@ -128,17 +128,19 @@
   .luna[data-phase="listening"] .link-channel-rx,
   .luna[data-phase="responding"] .link-channel-tx { opacity: 1; }
   .link-readout {
-    grid-column: 2; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0;
+    grid-column: 2; container-type: size; display: grid; grid-template-rows: 26% minmax(0, 1fr); min-width: 0; min-height: 0;
   }
   .link-heading {
-    --heading-padding: clamp(5px, 1.5dvh, 15px);
+    --heading-padding: 0px;
+    --readout-inset: min(3cqw, 18px); white-space: nowrap;
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-    column-gap: clamp(6px, 1.3vi, 14px); padding-inline-end: var(--readout-inset);
+    column-gap: min(2cqw, 14px); padding-inline-end: var(--readout-inset);
     border-bottom: 1px solid var(--grid-stroke);
   }
   .link-code, .link-label, .link-display output, .status {
     font-size: clamp(10px, 1.65vi, 14px); font-weight: 700; letter-spacing: .14em;
   }
+  .link-heading > * { font-size: min(4.5cqw, 14cqh, 16px); line-height: 1.1; }
   .link-label { color: var(--periwinkle); padding-block: var(--heading-padding); }
   .link-code {
     display: grid; align-self: stretch; place-items: center;
@@ -146,13 +148,13 @@
     border-inline-end: 1px solid var(--grid-stroke);
     background: var(--periwinkle); color: #000; letter-spacing: .07em;
   }
-  .link-display output { color: var(--signal); text-align: end; }
+  .link-display output { font-size: min(4.5cqw, 14cqh, 16px); color: var(--signal); text-align: end; }
   .link-metrics {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); margin: 0;
   }
   .link-metrics > div {
-    display: grid; align-content: center; row-gap: clamp(2px, .6dvh, 6px);
-    min-width: 0; padding: clamp(5px, 1.7dvh, 18px) var(--readout-inset);
+    display: grid; align-content: center; row-gap: 1.6cqh;
+    min-width: 0; min-height: 0; padding: 0 min(2.4cqw, 18px);
     background-color: var(--meter-background, transparent);
     transition: background-color 200ms ease;
   }
@@ -170,31 +172,23 @@
   .link-metrics div + div { border-inline-start: 1px solid var(--grid-stroke); }
   .link-metrics dt {
     color: var(--meter-accent, var(--muted-peach));
-    font: 700 clamp(10px, 1.45vi, 12px)/1.15 Antonio, "Arial Narrow", sans-serif;
+    font: 700 min(4.4cqw, 10cqh, 12px)/1.15 Antonio, "Arial Narrow", sans-serif;
     letter-spacing: .14em; white-space: nowrap;
   }
   .link-metrics dd {
     margin: 0; color: var(--meter-accent, var(--peach));
-    font: 700 clamp(13px, min(3.5vi, 4.2dvh), 26px)/1.08 Antonio, "Arial Narrow", sans-serif;
+    font: 700 min(8cqw, 18cqh, 26px)/1.08 Antonio, "Arial Narrow", sans-serif;
     font-variant-numeric: tabular-nums; letter-spacing: .045em; white-space: nowrap;
   }
   .link-metrics [data-link-time] { color: var(--peach); }
   .link-metrics .metric-detail {
     color: color-mix(in srgb, var(--meter-accent, var(--muted-peach)) 68%, black);
   }
-  .link-metrics dt.metric-detail { margin-top: clamp(3px, 1dvh, 10px); }
-  .link-metrics dd.metric-detail { font-size: clamp(11px, 2vi, 16px); }
-  .link-start, .link-switch { fill: none; pointer-events: none; }
-  .link-start circle, .link-switch { opacity: 0; transform-origin: 110px 104px; }
-  .link-start-inner { stroke: var(--periwinkle); }
-  .link-start-middle { stroke: var(--amber); --start-delay: 36ms; }
-  .link-start-outer { stroke: var(--periwinkle); --start-delay: 72ms; }
-  .luna[data-open] .link-start circle {
-    animation: link-start 460ms cubic-bezier(.45, 0, .2, 1) calc(var(--pulse-delay) + var(--start-delay, 0ms)) both;
-  }
-  .link-switch { stroke: var(--signal); }
+  .link-metrics dt.metric-detail { margin-top: 3cqh; }
+  .link-metrics dd.metric-detail { font-size: min(5.4cqw, 12cqh, 16px); }
+  .link-switch { fill: none; opacity: 0; transform-origin: 110px 104px; stroke: var(--signal); }
   .luna[data-open][data-repeat-sweep] .link-switch { animation: link-switch 460ms cubic-bezier(.45, 0, .2, 1) var(--pulse-delay) both; }
-  .luna:is([data-phase="idle"], [data-phase="error"]) :is(.link-start, .link-switch) { visibility: hidden; }
+  .luna:is([data-phase="idle"], [data-phase="error"]) .link-switch { visibility: hidden; }
   .response-burst { fill: none; stroke: var(--amber); opacity: 0; pointer-events: none; }
   .response-burst circle { transform-origin: 110px 104px; opacity: 0; }
   .luna[data-open][data-response-burst] .response-burst { opacity: 1; }
@@ -218,7 +212,11 @@
   .response-tail-wave { stroke: var(--amber); }
   .luna[data-open][data-speech-cue] .speech-cue { animation: command-confirmation 600ms ease-out var(--pulse-delay) both; }
   .luna[data-open][data-thinking-scan] .thinking-scan { animation: thinking-scan 4s ease-in-out infinite; }
-  .luna[data-open][data-response-tail] .response-tail-wave { animation: response-wave 1300ms ease-out both; }
+  .luna[data-open][data-response-tail] .response-tail-wave { animation: return-to-core 360ms ease-in-out both; }
+  @keyframes return-to-core {
+    from { opacity: 0; transform: scale(1); }
+    50% { opacity: .3; }
+    to { opacity: 0; transform: scale(.16); } }
   .core-disc {
     opacity: 0; transform-origin: 110px 104px; transition: opacity 280ms ease-out;
   }
@@ -227,7 +225,27 @@
     transform: scale(calc(1 + .045 * var(--audio-drive, 0)));
     transition: transform 420ms cubic-bezier(.16, .7, .22, 1);
   }
-  .luna[data-open] .core-disc { animation: core-unfold 460ms cubic-bezier(.45, 0, .2, 1) both; }
+  .ignition { opacity: 0; stroke: var(--amber); transform-origin: 110px 104px; }
+  .luna[data-open] .ignition { animation: ignition 820ms ease-in-out both; }
+  @keyframes ignition {
+    0%, 31.71%, 73.17%, 100% { opacity: 0; transform: scale(.65); }
+    15.85% { opacity: .28; transform: scale(1); }
+    86.59% { opacity: .154; transform: scale(.84); }
+  }
+  .boot-ring { transform-origin: 110px 104px; }
+  .terminal-header { --boot-delay: 100ms; }
+  .terminal-band span { --boot-delay: 180ms; --boot-clip: inset(0 100% 0 0); }
+  .terminal-band span:nth-child(2) { --boot-delay: 225ms; }
+  .terminal-band span:nth-child(3) { --boot-delay: 270ms; }
+  .link-metrics dd { --boot-delay: 460ms; }
+  .link-readout { --boot-delay: 300ms; }
+  .signal { --boot-delay: 560ms; }
+  .luna[data-open][data-booting] :is(.boot-ring, .terminal-header, .terminal-band span, .link-heading > *, .link-metrics dt, .link-metrics dd, .signal) {
+    animation: console-boot 260ms ease-in-out var(--boot-delay) backwards;
+  }
+  @keyframes console-boot {
+    from { opacity: 0; transform: rotate(var(--boot-angle, 0deg)); clip-path: var(--boot-clip, none); }
+  }
   .luna:is([data-phase="listening"], [data-phase="responding"]) { --passive-level: .8; }
   .luna[data-phase="listening"] { --rx-opacity: 1; --tx-opacity: .5; }
   .luna[data-phase="processing"] { --rx-opacity: .75; --tx-opacity: .75; }
@@ -337,13 +355,13 @@
   }
   .core-ring-outer { --ring-opacity: .30; }
   .luna[data-open] .core-ring {
-    animation: core-ring-pulse var(--heart-period, 2.15s) ease-in-out infinite;
+    animation: core-ring-pulse var(--heart-period, 2.15s) ease-in-out 820ms infinite;
   }
   .core-optic {
     fill: var(--amber); opacity: .42;
     transition: fill 250ms ease;
   }
-  .luna[data-open] .core-optic { animation: core-dot-pulse var(--heart-period, 2.15s) ease-in-out infinite; }
+  .luna[data-open] .core-optic { animation: core-dot-pulse var(--heart-period, 2.15s) ease-in-out 820ms infinite; }
   .core-meter {
     opacity: 0; stroke-dasharray: var(--link-meter, 0) 100;
     transform-origin: 110px 104px;
@@ -432,17 +450,6 @@
     20%, 70% { opacity: .35; }
     85% { opacity: 0; transform: rotate(280deg); }
   }
-  @keyframes core-unfold {
-    0% { transform: scale(.08); filter: brightness(.7); }
-    38% { filter: brightness(1); }
-    100% { transform: scale(1); filter: brightness(1); }
-  }
-  @keyframes link-start {
-    0% { opacity: 0; transform: scale(.08); stroke-width: 6; }
-    32% { opacity: 1; }
-    51% { opacity: .82; stroke-width: 3.2; }
-    100% { opacity: 0; transform: scale(1.04); stroke-width: 1; }
-  }
   @keyframes link-switch {
     0% { opacity: 0; transform: scale(.08); }
     32% { opacity: .306; }
@@ -504,8 +511,6 @@
   @media (max-height: 460px) {
     .luna { --top-inset: max(10px, env(safe-area-inset-top)); }
     .station { padding-block: 6px; }
-    .link-heading { --heading-padding: 4px; }
-    .link-metrics div { padding-block: 4px; }
     .transcript { font-size: 19px; }
   }
   @media (max-width: 500px), (max-height: 460px) {
@@ -619,7 +624,7 @@
             stroke-width="1" stroke-dasharray="18 7 12 13 18 7 12 13" />
           <circle class="core-pulse core-accent" cx="110" cy="104" r="40.5" pathLength="100"
             stroke-width="3.2" stroke-dasharray="14 8 25 53" />
-          <g class="core-turn">
+          <g class="boot-ring" style="--boot-delay:270ms;--boot-angle:-12deg"><g class="core-turn">
             <circle class="core-responsive core-rx core-accent" cx="110" cy="104" r="82.6" pathLength="100"
               stroke-width="3.8" />
             <g stroke-width="4.5" stroke-dasharray="48 360" transform="rotate(0 110 104)" style="--in:0ms;--out:180ms;--cycle:4600ms;--offset:-2260ms">
@@ -627,8 +632,8 @@
               <circle class="accent-arc outflow" cx="110" cy="104" r="82.6" pathLength="360"/>
               <circle class="accent-arc activity" cx="110" cy="104" r="82.6" pathLength="360"/>
             </g>
-          </g>
-          <g class="core-turn core-turn-reverse">
+          </g></g>
+          <g class="boot-ring" style="--boot-delay:180ms;--boot-angle:10deg"><g class="core-turn core-turn-reverse">
             <g class="passive-drift">
             <circle class="core-passive" cx="110" cy="104" r="74.2" pathLength="100" stroke="var(--periwinkle)"
               stroke-width="3.9675" stroke-dasharray="30 6 24 4 2 5 16 5 3 5" />
@@ -642,8 +647,8 @@
               <circle class="accent-arc outflow" cx="110" cy="104" r="63.5" pathLength="360"/>
               <circle class="accent-arc activity" cx="110" cy="104" r="63.5" pathLength="360"/>
             </g>
-          </g>
-          <g class="core-turn core-turn-inner">
+          </g></g>
+          <g class="boot-ring" style="--boot-delay:90ms;--boot-angle:-8deg"><g class="core-turn core-turn-inner">
             <g class="core-responsive core-tx">
             <circle class="core-accent core-inner-accent" cx="110" cy="104" r="45.5" pathLength="100"
               opacity=".8" stroke-width="3.2" />
@@ -656,10 +661,10 @@
               <circle class="accent-arc outflow" cx="110" cy="104" r="45.5" pathLength="360"/>
               <circle class="accent-arc activity" cx="110" cy="104" r="45.5" pathLength="360"/>
             </g>
-          </g>
+          </g></g>
           <circle class="core-index core-accent" cx="110" cy="104" r="22" pathLength="100"
             stroke-width="4.2" stroke-dasharray="14 36" stroke-dashoffset="7" />
-          <g class="radar-fx packet">
+          <g class="boot-ring" style="--boot-delay:270ms"><g class="radar-fx packet">
             <g>
               <circle cx="110" cy="104" r="89" pathLength="360" stroke-width="6.5" stroke-dasharray="13 360" stroke-dashoffset="-22" stroke-opacity=".18"/>
               <circle cx="110" cy="104" r="89" pathLength="360" stroke-width="2.8" stroke-dasharray="9 360" stroke-dashoffset="-24"/>
@@ -671,7 +676,8 @@
               <circle cx="110" cy="104" r="89" pathLength="360" stroke-width="1.8" stroke-dasharray="4 360" stroke-dashoffset="-20" stroke-opacity="0.690"/>
             </g>
           </g>
-          <circle class="radar-fx sync" cx="110" cy="104" r="89" stroke-width="1.1"/>
+          <circle class="radar-fx sync" cx="110" cy="104" r="89" stroke-width="1.1"/></g>
+          <circle class="ignition" cx="110" cy="104" r="13" stroke-width="15"/>
           <circle class="resonance" cx="110" cy="104" r="10" stroke-width="15"/>
           <circle class="core-ring core-ring-outer core-accent" cx="110" cy="104" r="14" stroke-width="1.4242" />
           <circle class="core-ring core-accent" cx="110" cy="104" r="8" stroke-width="2.1325" />
@@ -681,14 +687,6 @@
           <circle class="core-meter core-meter-tx core-accent" cx="110" cy="104" r="35.5" pathLength="100"
             stroke-width="3.1710" />
           </g></g></g>
-        </g>
-        <g class="link-start">
-          <circle class="link-start-inner" cx="110" cy="104" r="32" pathLength="100"
-            stroke-dasharray="27 9 21 9 24 10" />
-          <circle class="link-start-middle" cx="110" cy="104" r="56" pathLength="100"
-            stroke-dasharray="19 9 27 9 27 9" />
-          <circle class="link-start-outer" cx="110" cy="104" r="84" pathLength="100"
-            stroke-dasharray="32 7 19 9 24 9" />
         </g>
         <circle class="link-switch" cx="110" cy="104" r="84" stroke-width="1.8" />
         <circle class="command-confirmation" cx="110" cy="104" r="78" pathLength="100"
@@ -772,8 +770,7 @@
   const signalValue = overlay.querySelector('.signal-value');
   const linkTime = overlay.querySelector('[data-link-time]');
   const processTime = overlay.querySelector('[data-process-time]');
-  const activationTracks = overlay.querySelectorAll('.link-start circle');
-  const radar = overlay.querySelector('.core-disc');
+  const bootTracks = overlay.querySelectorAll('.boot-ring, .terminal-header, .terminal-band span, .link-heading > *, .link-metrics dt, .link-metrics dd, .signal');
   const switchWave = overlay.querySelector('.link-switch');
   const peakReadouts = {
     listening: overlay.querySelector('[data-mic-peak]'),
@@ -957,7 +954,12 @@
     transcript.scrollTop = 0;
   }
 
+  let bootTimer;
   function resetTurn() {
+    // Restore the normal visible layout even if WebKit suspends CSS animations.
+    clearTimeout(bootTimer);
+    overlay.setAttribute('data-booting', '');
+    bootTimer = setTimeout(() => overlay.removeAttribute('data-booting'), 820);
     clearTimeout(clearTimer);
     clearWords();
     const orbits = [
@@ -989,8 +991,8 @@
     }
     phase('wake');
     if (overlay.hasAttribute('data-open')) {
-      replayAnimation(radar, 'core-unfold');
-      for (const track of activationTracks) replayAnimation(track, 'link-start');
+      replayAnimation(overlay.querySelector('.ignition'), 'ignition');
+      for (const track of bootTracks) replayAnimation(track, 'console-boot');
     }
   }
 
