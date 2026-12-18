@@ -32,6 +32,23 @@ public final class RadarMotionCheck {
             lit = fx.beat() > .4f;
         }
         require(peaks == 2, "double heartbeat");
+        RadarMotion flow = new RadarMotion();
+        flow.startSession(72);
+        flow.step(0, "listening", .4f, true, true);
+        require(flow.incoming(310, 2) == 1 && flow.incoming(310, 0) == 0,
+            "speech illuminates outside first");
+        flow.step(1000, "responding", .6f, true, true);
+        require(flow.incoming(1490, 0) == 1 && flow.outgoing(1490, 0) == 0,
+            "fast reply waits for intake");
+        require(flow.outgoing(1810, 0) == 1 && flow.outgoing(1810, 2) == 0
+            && flow.outgoing(1990, 2) == 1, "reply expands outward");
+        require(flow.inertia(1150) < 0 && flow.inertia(1490) > 0
+            && Math.abs(flow.inertia(1700)) < .001f, "overshoot settles");
+        flow.step(2100, "idle", 0, true, true);
+        require(flow.activity(0) == 0 && flow.settle(2100) == 1 && flow.settle(3200) == 0,
+            "idle fades without data flashes");
+        flow.startSession(73);
+        require(flow.incoming(1490, 0) == 0 && flow.settle(2100) == 0, "new turn clears cues");
         RadarMotion motion = new RadarMotion();
         motion.step(1000, "listening", 0, true, true);
         motion.step(1100, "listening", .8f, true, true);

@@ -304,15 +304,16 @@ final class LunaView extends View {
         }
         c.save();
         c.scale(.08f + .92f * unfold, .08f + .92f * unfold, x, y);
-        float voiceScale = animate && f.reactive ? 1 + .02f * envelope : 1;
+        float voiceScale = animate ? 1 + radarMotion.breathing() + .045f * envelope : 1;
         c.scale(voiceScale, voiceScale, x, y);
         float pulseTime = (opening % 2500) / 2500f;
         float beat = animate ? ease(pulseTime <= .42f ? pulseTime / .42f : (1 - pulseTime) / .58f) : 0;
         float drift = animate ? -7f * (float) Math.cos((opening + radarMotion.driftOffset()) * (2 * Math.PI / 18000)) : 0;
         float seed = (f.openedAt % 997) * 360f / 997f;
-        float outer = animate ? radarMotion.outer() : 0;
-        float reverse = animate ? radarMotion.reverse() : 0;
-        float inner = animate ? radarMotion.inner() : 0;
+        float tilt = animate ? radarMotion.tilt() + radarMotion.inertia(now) : 0;
+        float outer = animate ? radarMotion.outer() + tilt : 0;
+        float reverse = animate ? radarMotion.reverse() - tilt * .65f : 0;
+        float inner = animate ? radarMotion.inner() + tilt * 1.25f : 0;
         int rxColor = rxActive && f.reactive ? blend(backdrop, received, 1 - .35f * envelope) : received;
         int txColor = txActive && f.reactive ? blend(backdrop, sent, 1 - .35f * envelope) : sent;
         float discOpacity = "idle".equals(f.phase) ? .8f : 1;
@@ -361,7 +362,7 @@ final class LunaView extends View {
         if (animate && thinking) {
             float phase = radarMotion.phaseElapsed(now) / 8000f;
             float scanProgress = .5f - .5f * (float) Math.cos(phase * 2 * Math.PI);
-            float scanAngle = -12f + 24f * scanProgress;
+            float scanAngle = -18f + 36f * scanProgress;
             drawPattern(c, x, y, r * .405f, scanAngle, THINKING_PULSE,
                 alpha(accent, .16f + .24f * scanProgress), r * .032f);
             if (radarMotion.phaseElapsed(now) >= 2000) {
@@ -372,30 +373,40 @@ final class LunaView extends View {
         }
         beat = animate ? radarMotion.beat() : 0;
         if (animate && (rxActive || txActive || thinking)) {
-            int signal = txActive ? sent : received;
             float packet = radarMotion.packet();
             if (packet < 1) {
+                int signal = (txActive || (thinking && radarMotion.orangePacket())) ? sent : received;
                 float head = seed + (txActive ? -1 : 1) * packet * 360;
-                float light = (float) Math.sin(Math.PI * packet) * (.65f + .35f * envelope);
+                float light = (float) Math.sin(Math.PI * packet) * (.85f + .15f * envelope);
+                radarArc(c, x, y, r * .89f, head - 2, 13, alpha(signal, light * .18f), r * .065f);
+                radarArc(c, x, y, r * .89f, head, 9, alpha(signal, light), r * .028f);
                 for (int i = 0; i < 6; i++) {
-                    float angle = head + (txActive ? i : -i) * 5;
+                    float angle = head + (txActive ? 9 + i * 4 : -4 - i * 4);
                     radarArc(c, x, y, r * .89f, angle, 4,
-                        alpha(i == 0 ? 0xffffffff : signal, light * (6 - i) / 6), r * (i == 0 ? .027f : .016f));
-                }
-            }
-            float scan = radarMotion.scan();
-            if (scan < 1) {
-                float angle = seed + 180 * scan;
-                float light = .52f * (float) Math.sin(Math.PI * scan);
-                for (int i = 0; i < 4; i++) {
-                    radarArc(c, x, y, r * (.50f + .105f * i), angle - 12, 12,
-                        alpha(signal, light * .38f), r * .10f);
-                    radarArc(c, x, y, r * (.50f + .105f * i), angle, 2,
-                        alpha(0xffffffff, light), r * .09f);
+                        alpha(signal, light * (6 - i) * .115f), r * .018f);
                 }
             }
             if (thinking)
                 radarArc(c, x, y, r * .89f, 0, 360, alpha(sent, .45f * radarMotion.lockStrength()), r * .011f);
+        }
+        if (animate) {
+            // Light existing arcs in sequence, following their actual rotation.
+            float settle = radarMotion.settle(now);
+            for (int ring = 0; ring < 3; ring++) {
+                float in = radarMotion.incoming(now, ring);
+                float out = radarMotion.outgoing(now, ring);
+                float light = .48f * Math.max(in, out) + .17f * radarMotion.activity(ring);
+                if (light < .005f) continue;
+                float radius = ring == 0 ? .455f : ring == 1 ? .635f : .826f;
+                float angle = ring == 0 ? inner : ring == 1 ? reverse + 28.8f : outer;
+                int tint = out > in || (in == 0 && txActive) ? sent : received;
+                radarArc(c, x, y, r * radius, angle, 48, alpha(tint, light * .38f),
+                    r * (ring == 1 ? .15f : .073f));
+                radarArc(c, x, y, r * radius, angle, 48, alpha(tint, light), r * .038f);
+            }
+            float resonance = .19f * envelope + .14f * settle + .15f * radarMotion.outgoing(now, 0);
+            if (resonance > .005f)
+                radarArc(c, x, y, r * (.10f + .026f * envelope), 0, 360, alpha(sent, resonance), r * .15f);
         }
         if (beat > 0) radarArc(c, x, y, r * .105f, 0, 360, alpha(sent, .16f * beat), r * .14f);
         float heartbeatScale = animate ? 1 + .10f * beat : 1;

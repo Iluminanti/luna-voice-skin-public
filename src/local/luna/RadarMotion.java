@@ -13,7 +13,9 @@ final class RadarMotion {
     private String phase = "";
     private float envelope, rate = 1, outer, reverse, inner, rx = .75f, tx = .75f, thinking, rxCell, txCell;
     private float outerPeriod = 18000, reversePeriod = 28000, innerPeriod = 12000, driftOffset;
-    private float elapsed, lock, heart;
+    private float elapsed, lock, heart, tempo = 1;
+    private float recoil;
+    private long transferStarted = -1;
     private boolean speechShown, voiceSeen;
 
     void startSession(long seed) {
@@ -25,6 +27,9 @@ final class RadarMotion {
         innerPeriod = 11000 + random.nextFloat() * 3000;
         inner = random.nextFloat() * 360;
         driftOffset = random.nextFloat() * 18000;
+        tempo = .88f + .24f * random.nextFloat();
+        transferStarted = -1;
+        recoil = 0;
         elapsed = lock = heart = 0;
         last = -1;
         phaseStarted = 0;
@@ -42,6 +47,12 @@ final class RadarMotion {
         last = now;
         if (!next.equals(phase)) {
             String previous = phase;
+            boolean reply = "responding".equals(next);
+            boolean direct = reply && "listening".equals(previous);
+            if (direct || ("listening".equals(previous) && "processing".equals(next)))
+                transferStarted = now;
+            else if (!reply) transferStarted = -1;
+            recoil = previous.isEmpty() || "idle".equals(next) ? 0 : reply ? -1 : 1;
             phase = next;
             phaseStarted = now;
             speechShown = false;
@@ -77,7 +88,7 @@ final class RadarMotion {
             elapsed += dt;
             float age = now - phaseStarted;
             lock = "processing".equals(next) ? clamp(age / 220) * clamp((1050 - age) / 380) : 0;
-            float t = elapsed + driftOffset;
+            float t = elapsed * tempo + driftOffset;
             float travel = dt * 360f * rate;
             outer = wrap(outer + travel * speed(outerPeriod, t, 5000, rxCell));
             reverse = wrap(reverse - travel * speed(reversePeriod, t, 6700, 0));
@@ -97,7 +108,7 @@ final class RadarMotion {
     }
 
     private float speed(float period, float time, float cycle, float channel) {
-        float free = (1 + .21f * wave(time, cycle) + .32f * envelope * channel) / period;
+        float free = (1 + .25f * wave(time, cycle) + .52f * envelope * channel) / period;
         // Match angular speeds briefly without snapping angles or reversing direction.
         return free + (1f / 16000 - free) * lock;
     }
@@ -111,8 +122,41 @@ final class RadarMotion {
         return v * v * (3 - 2 * v);
     }
 
-    float packet() { return ((elapsed + driftOffset) % 3100) / 1650; }
-    float scan() { return ((elapsed + driftOffset) % 5700) / 1350; }
+    private float packetClock() { return elapsed * tempo + driftOffset; }
+    float packet() { return (packetClock() % 3100) / 1650; }
+    boolean orangePacket() { return packetClock() % 6200 >= 3100; }
+    float tilt() { return 7 * envelope + 11 * thinking; }
+    float breathing() { return .005f * wave(packetClock(), 5400); }
+
+    float inertia(long now) {
+        float t = clamp(phaseElapsed(now) / 680f);
+        return recoil * 3.5f * (float) Math.sin(2 * Math.PI * t) * (1 - t);
+    }
+
+    private static float flash(float age, float width) {
+        if (age <= 0 || age >= width) return 0;
+        float v = 1 - Math.abs(2 * age / width - 1);
+        return v * v * (3 - 2 * v);
+    }
+
+    // Ring 0 is innermost. The blue cue can finish across a fast RX -> TX handoff.
+    float incoming(long now, int ring) {
+        long start = transferStarted >= 0 ? transferStarted : speechStarted;
+        return flash(delayedPulse(age(now, start)) - (2 - ring) * 90, 300);
+    }
+
+    float outgoing(long now, int ring) {
+        if (!"responding".equals(phase)) return 0;
+        long start = transferStarted < 0 ? phaseStarted : Math.max(phaseStarted, transferStarted + 480);
+        return flash(delayedPulse(now - start) - ring * 90, 340);
+    }
+
+    float activity(int ring) {
+        if ("idle".equals(phase)) return 0;
+        return flash((packetClock() + ring * 1130) % (3700 + ring * 450), 530);
+    }
+
+    float settle(long now) { return 1 - clamp(tailElapsed(now) / 1100f); }
     float lockStrength() { return lock; }
 
     float level() { return envelope; }
