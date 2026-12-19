@@ -221,8 +221,6 @@ public class LunaPlugin implements KioskPlugin {
         String asset = fontPath;
         OverlaySpec spec = docked ? OverlaySpec.at(OverlaySpec.BOTTOM).size(500, 140).inset(16)
                                    : OverlaySpec.fullScreen();
-        spec.onTop(true).touchable(false).closeOnBack(false)
-            .enter(switching ? OverlaySpec.NONE : OverlaySpec.FADE).exit(OverlaySpec.FADE).transitionDuration(280);
         if (!docked) {
             try {
                 spec.opaque(true);
@@ -230,6 +228,9 @@ public class LunaPlugin implements KioskPlugin {
                 // Older hosts keep drawing the dashboard under the skin.
             }
         }
+        spec.onTop(true).touchable(false).closeOnBack(false)
+            .enter(switching ? OverlaySpec.NONE : OverlaySpec.FADE)
+            .exit(OverlaySpec.FADE).transitionDuration(300);
         host.showOverlay(KEY, spec, createOverlayFactory(asset, docked));
     }
 

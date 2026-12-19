@@ -224,7 +224,7 @@ final class LunaView extends View {
         long seconds = Math.max(0, ("idle".equals(f.phase) && f.phaseAt > f.openedAt ? f.phaseAt : now) - f.openedAt) / 1000;
         drawMetric(c, values, divider + 2 * cell, y + heading, bottom, readoutY, cell,
             "LINK TIME", linkTimeText.clock(seconds), 0, primary, labelSize, f, "PROCESS", f.processMillis < 0 ? "—" : processText.process(f.processMillis));
-        // Reveal the readout inside a stable frame, including during the first host fade.
+        // Reveal the readout inside a stable frame throughout startup.
         if (animate && age < 560)
             rectangle(c, divider, y, right, bottom, alpha(backdrop, 1 - RadarMotion.boot(age, 300, true)));
         line(c, x, y, right, y, grid, 1);
