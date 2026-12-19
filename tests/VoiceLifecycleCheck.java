@@ -48,8 +48,8 @@ public final class VoiceLifecycleCheck {
         response("getVoiceState", "skinSelected", true, "overlay", "hidden", "state", "idle");
         response("getVoiceText", "command", "stale snapshot");
         if (!Boolean.getBoolean("luna.legacySdk")) require(spec.opaque(), "opaque fullscreen");
-        require(OverlaySpec.FADE.equals(spec.enter()) && OverlaySpec.FADE.equals(spec.exit())
-            && spec.transitionDuration() == 300, "fullscreen fades in and out over 300 ms");
+        require(OverlaySpec.NONE.equals(spec.enter()) && OverlaySpec.FADE.equals(spec.exit())
+            && spec.transitionDuration() == 300, "fullscreen starts opaque and fades out over 300 ms");
         require(shown == 1 && hidden == 0 && !spec.touchable() && !spec.closeOnBack()
             && OverlaySpec.LAYER_TOP.equals(spec.layer()) && spec.width() == OverlaySpec.FILL, "full overlay spec");
         require(frame().rx == 82 && frame().phase.equals("listening")

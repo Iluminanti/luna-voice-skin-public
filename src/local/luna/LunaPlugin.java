@@ -207,6 +207,8 @@ public class LunaPlugin implements KioskPlugin {
 
     private void publish() { frame = new Frame(this); }
 
+    private boolean fadeFromBlack;
+
     private void update() {
         publish();
         String next = selected ? mode : "hidden";
@@ -228,8 +230,9 @@ public class LunaPlugin implements KioskPlugin {
                 // Older hosts keep drawing the dashboard under the skin.
             }
         }
+        fadeFromBlack = !docked && !switching;
         spec.onTop(true).touchable(false).closeOnBack(false)
-            .enter(switching ? OverlaySpec.NONE : OverlaySpec.FADE)
+            .enter(docked && !switching ? OverlaySpec.FADE : OverlaySpec.NONE)
             .exit(OverlaySpec.FADE).transitionDuration(300);
         host.showOverlay(KEY, spec, createOverlayFactory(asset, docked));
     }
@@ -237,9 +240,10 @@ public class LunaPlugin implements KioskPlugin {
     protected final Frame currentFrame() { return frame; }
 
     protected OverlayFactory createOverlayFactory(String asset, boolean docked) {
+        final boolean initialFullscreen = fadeFromBlack;
         return new OverlayFactory() {
             @Override public View create(Context context, KsTheme theme) {
-                return new LunaView(context, () -> frame, asset, docked);
+                return new LunaView(context, () -> frame, asset, docked, initialFullscreen);
             }
         };
     }

@@ -31,7 +31,9 @@ final class LunaView extends View {
     private final Path mark = new Path();
     private final Supplier<LunaPlugin.Frame> source;
     private final Typeface font, bold;
-    private final boolean docked;
+    private final boolean docked, fadeFromBlack;
+    private long bootStart;
+    private int blackFrames;
     private final float density;
     private final Readout command = new Readout(), answer = new Readout(), tool = new Readout();
     private boolean animate;
@@ -59,7 +61,7 @@ final class LunaView extends View {
     private int backdrop, primary, secondary, received, sent, accent, grid;
     private static final String FULL = "full", DOCKED = "docked";
 
-    LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked) {
+    LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked, boolean fadeFromBlack) {
         super(context);
         halo.setShader(new RadialGradient(0, 0, 1,
             new int[]{AMBER, alpha(AMBER, .80f), alpha(AMBER, .32f), alpha(AMBER, .06f), alpha(AMBER, 0)},
@@ -67,6 +69,7 @@ final class LunaView extends View {
         if (!docked) setBackgroundColor(android.graphics.Color.BLACK);
         this.source = source;
         this.docked = docked;
+        this.fadeFromBlack = fadeFromBlack;
         density = getResources().getDisplayMetrics().density;
         font = Typeface.createFromFile(fontPath);
         bold = Build.VERSION.SDK_INT >= 28 ? Typeface.create(font, 700, false) : Typeface.create(font, Typeface.BOLD);
@@ -80,6 +83,8 @@ final class LunaView extends View {
         if (retained == null) return;
         if (retained.openedAt != radarSession) {
             radarSession = retained.openedAt;
+            bootStart = fadeFromBlack ? -1 : radarSession;
+            blackFrames = 0;
             radarMotion.startSession(radarSession);
             command.reset();
             answer.reset();
@@ -87,6 +92,16 @@ final class LunaView extends View {
         }
         long now = SystemClock.uptimeMillis();
         animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
+        // Give the host opaque frames before any moving content reaches the surface.
+        if (bootStart < 0) {
+            if (visible && animate && blackFrames < 3) {
+                blackFrames++;
+                canvas.drawColor(Color.BLACK);
+                postInvalidateOnAnimation();
+                return;
+            }
+            bootStart = now;
+        }
         radarMotion.step(now, retained.phase, Math.max(0, retained.level), retained.reactive, animate);
         envelope = radarMotion.level();
         palette();
@@ -96,6 +111,8 @@ final class LunaView extends View {
         if (docked) drawDocked(canvas, width, height, retained, now);
         else drawFull(canvas, width, height, retained, now);
         canvas.restore();
+        if (fadeFromBlack && animate && now - bootStart < 300)
+            canvas.drawColor(alpha(Color.BLACK, 1 - ease((now - bootStart) / 300f)));
         // Follow the display's refresh rate for smooth VFX; when system animations
         // are disabled, keep the slower refresh for live telemetry and text.
         if (visible) {
@@ -122,7 +139,7 @@ final class LunaView extends View {
         float y = compact ? 10 : clamp(h * .038f, 16, 50);
         float header = clamp(h * .05f, 28, 54);
         drawMasthead(c, left, right, y + header / 2, f.textScale, width);
-        long age = now - f.openedAt;
+        long age = now - bootStart;
         if (animate && age < 360)
             rectangle(c, 0, 0, w, y + header, alpha(backdrop, 1 - RadarMotion.boot(age, 100, true)));
         y += header + (compact ? 6 : clamp(h * .022f, 8, 26));
@@ -134,10 +151,10 @@ final class LunaView extends View {
         float subtitleHeight = boldTextHeight(subtitle);
         // The rounded C reads inset next to the subtitle's straight L.
         revealCaption(c, "COMMUNICATIONS", left - 1.5f, y + titleHeight / 2, titleSize,
-            titleColor(), animate ? (now - f.openedAt - 110) / 230f : 1, 15, TEXT_TRACKING);
+            titleColor(), animate ? (age - 110) / 230f : 1, 15, TEXT_TRACKING);
         y += titleHeight + subtitle * .35f;
         revealCaption(c, "LUNA COMPUTER ACCESS", left, y + subtitleHeight / 2, subtitle,
-            secondary, animate ? (now - f.openedAt - 285) / 290f : 1, 19, TEXT_TRACKING);
+            secondary, animate ? (age - 285) / 290f : 1, 19, TEXT_TRACKING);
         float bandGap = compact ? 8 : clamp(h * .018f, 8, 20);
         y += subtitleHeight + bandGap;
         float seam = clamp(w * .0065f, 4, 8), band = clamp(h * .004f, 3, 6);
@@ -215,7 +232,7 @@ final class LunaView extends View {
         caption(c, linkStatus, right - 9, y + heading / 2,
             statusSize, signal(f), Paint.Align.RIGHT, true, TEXT_TRACKING);
         float readoutY = y + heading + (height - heading) * .5f;
-        long age = now - f.openedAt;
+        long age = now - bootStart;
         float values = RadarMotion.boot(age, 460, animate);
         drawMetric(c, values, divider, y + heading, bottom, readoutY, cell, "RX PEAK", rxPeakText.percent(f.rx),
             radarMotion.rxCell(), received, labelSize, f, "RX TIME", f.rxMillis == 0 && !"listening".equals(f.phase) ? "—" : rxTimeText.duration(f.rxMillis + ("listening".equals(f.phase) ? Math.max(0, now - f.phaseAt) : 0)));
@@ -298,7 +315,7 @@ final class LunaView extends View {
     }
 
     private void drawDial(Canvas c, float x, float y, float r, LunaPlugin.Frame f, long now, boolean full) {
-        long opening = Math.max(0, now - f.openedAt);
+        long opening = Math.max(0, now - bootStart);
         float innerBoot = RadarMotion.boot(opening, 90, animate);
         float relayBoot = RadarMotion.boot(opening, 180, animate);
         float outerBoot = RadarMotion.boot(opening, 270, animate);
