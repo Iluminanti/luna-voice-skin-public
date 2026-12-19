@@ -30,7 +30,8 @@ final class LunaView extends View {
     private final Rect inkBounds = new Rect();
     private final Path mark = new Path();
     private final Supplier<LunaPlugin.Frame> source;
-    private final Typeface font, bold;
+    private final String fontPath;
+    private Typeface font, bold;
     private final boolean docked, fadeFromBlack;
     private long bootStart;
     private int blackFrames;
@@ -63,14 +64,19 @@ final class LunaView extends View {
 
     LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked, boolean fadeFromBlack) {
         super(context);
-        halo.setShader(new RadialGradient(0, 0, 1,
-            new int[]{AMBER, alpha(AMBER, .80f), alpha(AMBER, .32f), alpha(AMBER, .06f), alpha(AMBER, 0)},
-            new float[]{0, .30f, .60f, .85f, 1}, Shader.TileMode.CLAMP));
         if (!docked) setBackgroundColor(android.graphics.Color.BLACK);
         this.source = source;
         this.docked = docked;
         this.fadeFromBlack = fadeFromBlack;
         density = getResources().getDisplayMetrics().density;
+        this.fontPath = fontPath;
+    }
+
+    private void prepareGraphics() {
+        if (font != null) return;
+        halo.setShader(new RadialGradient(0, 0, 1,
+            new int[]{AMBER, alpha(AMBER, .80f), alpha(AMBER, .32f), alpha(AMBER, .06f), alpha(AMBER, 0)},
+            new float[]{0, .30f, .60f, .85f, 1}, Shader.TileMode.CLAMP));
         font = Typeface.createFromFile(fontPath);
         bold = Build.VERSION.SDK_INT >= 28 ? Typeface.create(font, 700, false) : Typeface.create(font, Typeface.BOLD);
         makeMark();
@@ -93,6 +99,8 @@ final class LunaView extends View {
         long now = SystemClock.uptimeMillis();
         animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
         // Give the host opaque frames before any moving content reaches the surface.
+        // Keep the first opaque draw free of font loading and path construction.
+        if (bootStart >= 0 || blackFrames > 0 || !animate || !visible) prepareGraphics();
         if (bootStart < 0) {
             if (visible && animate && blackFrames < 3) {
                 blackFrames++;

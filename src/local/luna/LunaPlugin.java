@@ -45,12 +45,14 @@ public class LunaPlugin implements KioskPlugin {
             synchronized (this) {
                 if (host == null || session != generation || !ok || !(data instanceof Map)) return;
                 Map<?, ?> state = (Map<?, ?>) data;
+                boolean wasSelected = selected;
                 if (selectedRevision == selectionRevision) select(Boolean.TRUE.equals(state.get("skinSelected")));
                 if (selected) {
                     if (stateRevision == phaseRevision) setPhase(text(state.get("state")));
                     if (visibilityRevision == overlayRevision) setMode(text(state.get("overlay")));
                 }
                 update();
+                if (selected && !wasSelected) readAppearance();
             }
         });
     }
@@ -63,9 +65,7 @@ public class LunaPlugin implements KioskPlugin {
             if (next) host.subscribe(event);
             else host.unsubscribe(event);
         }
-        if (next) {
-            readAppearance();
-        } else {
+        if (!next) {
             overlayRevision++;
             phaseRevision++;
             appearanceRevision++;
@@ -106,7 +106,10 @@ public class LunaPlugin implements KioskPlugin {
             boolean wasSelected = selected;
             selectionRevision++;
             select(Boolean.TRUE.equals(payload.get("selected")));
-            if (selected && !wasSelected) readState();
+            if (selected && !wasSelected) {
+                readState();
+                readAppearance();
+            }
             update();
             return;
         }
@@ -164,7 +167,6 @@ public class LunaPlugin implements KioskPlugin {
             if (visible()) {
                 openedAt = SystemClock.uptimeMillis();
                 phaseAt = openedAt;
-                readText();
             } else {
                 setPhase("idle");
             }
@@ -235,6 +237,8 @@ public class LunaPlugin implements KioskPlugin {
             .enter(docked && !switching ? OverlaySpec.FADE : OverlaySpec.NONE)
             .exit(OverlaySpec.FADE).transitionDuration(300);
         host.showOverlay(KEY, spec, createOverlayFactory(asset, docked));
+        // Queue the text snapshot only after the host has the overlay specification.
+        if (!switching) readText();
     }
 
     protected final Frame currentFrame() { return frame; }

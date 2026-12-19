@@ -22,6 +22,7 @@ public final class VoiceLifecycleCheck {
     public static void main(String[] args) throws Exception { new VoiceLifecycleCheck().run(); }
 
     private void run() throws Exception {
+        java.util.List<String> calls = new java.util.ArrayList<>();
         PluginHost host = (PluginHost) Proxy.newProxyInstance(getClass().getClassLoader(),
             new Class<?>[] {PluginHost.class}, (proxy, method, args) -> {
                 switch (method.getName()) {
@@ -29,10 +30,11 @@ public final class VoiceLifecycleCheck {
                     case "subscribe": subscriptions.add((String) args[0]); return null;
                     case "unsubscribe": subscriptions.remove(args[0]); return null;
                     case "executeCommand":
+                        calls.add((String) args[0]);
                         requests.computeIfAbsent((String) args[0], k -> new ArrayDeque<>())
                             .add((PluginHost.CommandCallback) args[2]);
                         return null;
-                    case "showOverlay": spec = (OverlaySpec) args[1]; shown++; return null;
+                    case "showOverlay": calls.add("show"); spec = (OverlaySpec) args[1]; shown++; return null;
                     case "hideOverlay": hidden++; return null;
                     default: throw new AssertionError(method.getName());
                 }
@@ -40,7 +42,9 @@ public final class VoiceLifecycleCheck {
         plugin.start(host, Collections.emptyMap());
         require(subscriptions.equals(Collections.singleton("voice.skin")), "unselected skin is quiet");
         event("skin", "selected", true);
+        calls.clear();
         event("overlay", "overlay", "full");
+        require(calls.equals(java.util.Arrays.asList("show", "getVoiceText")), "overlay precedes text request");
         event("state", "state", "listening");
         event("text", "command", "Rozsvítíš v ateliéru?", "answer", "", "streaming", false);
         event("level", "level", .82);
@@ -84,6 +88,13 @@ public final class VoiceLifecycleCheck {
         response("getVoiceText", "answer", "stale");
         require(subscriptions.equals(Collections.singleton("voice.skin")) &&
             frame().mode.equals("hidden") && frame().answer.isEmpty(), "deselection releases all turn data");
+        plugin.stop();
+        requests.clear();
+        plugin.start(host, Collections.emptyMap());
+        calls.clear();
+        response("getVoiceState", "skinSelected", true, "overlay", "full", "state", "listening");
+        require(calls.equals(java.util.Arrays.asList("show", "getVoiceText", "getVoiceAppearance")),
+            "restored overlay precedes text and appearance");
         plugin.stop();
         System.out.println("LUNA voice lifecycle passed");
     }
