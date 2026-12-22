@@ -18,7 +18,7 @@ Use the button below to open LUNA Voice Skin in Kiosk Satellite. Review the plug
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=Iluminanti/luna-voice-skin-public)
 
-[Community submission #112](https://github.com/jxlarrea/kiosk-satellite-plugins/issues/112) passed the automated checks and is awaiting review. You can install from the repository now. Once listed in [Community Plugins](https://kiosksatellite.com/plugins/), search for `LUNA Voice Skin` in **Settings > Plugin Manager > Browse plugins**. If it is missing, use the manual steps below.
+Or search for `LUNA Voice Skin` in **Settings > Plugin Manager > Browse plugins**. LUNA is listed in [Community Plugins](https://kiosksatellite.com/plugins/).
 
 ### Manual
 
@@ -28,7 +28,13 @@ Use the button below to open LUNA Voice Skin in Kiosk Satellite. Review the plug
 
 ### Choose the skin
 
-Enable the plugin and select **LUNA Voice Skin** under **Voice Satellite > Appearance** for your assistant. Choose Full or Docked and adjust Text size and Reactive there. Fullscreen keeps an opaque black background and a fixed dark palette regardless of Theme and Background settings. Use Plugin Manager to review updates.
+Enable the plugin and select **LUNA Voice Skin** under **Voice Satellite > Appearance** for your assistant. Choose Full or Docked and adjust Text size and Reactive there. LUNA keeps its dark LCARS palette across themes. Use Plugin Manager to review updates.
+
+### Background
+
+In **Full** mode, lower **Background** to see your dashboard behind the console. **Docked** keeps its own compact panel.
+
+**We recommend Skin default or 100%.** Black is part of the LCARS design. It gives the coloured bands and lettering their distinctive contrast and keeps the conversation easy to read. A visible dashboard can compete with those details. With a solid black background, Kiosk Satellite can also skip drawing the dashboard during a turn, which helps keep animations smooth.
 
 If a developer ZIP is already installed, Kiosk may require removing that local installation before switching to the repository. Removing a plugin deletes its settings; review and save any settings before doing so.
 

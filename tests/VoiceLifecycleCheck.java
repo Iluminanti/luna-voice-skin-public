@@ -58,8 +58,15 @@ public final class VoiceLifecycleCheck {
             && OverlaySpec.LAYER_TOP.equals(spec.layer()) && spec.width() == OverlaySpec.FILL, "full overlay spec");
         require(frame().rx == 82 && frame().phase.equals("listening")
             && frame().command.equals("Rozsvítíš v ateliéru?"), "new events win over snapshots");
+        LunaPlugin.Frame listening = frame();
+        require(listening.nextLabelAt(listening.phaseAt) == listening.phaseAt + 50,
+            "first RX tenth rounds at 50 ms");
+        event("level", "level", .82);
+        require(frame().sameContent(listening), "duplicate sample needs no redraw");
         event("state", "state", "processing");
         require(frame().level < 0 && frame().rx == 82, "phase clears instantaneous level only");
+        require(frame().nextLabelAt(frame().openedAt + 1250) == frame().openedAt + 2000,
+            "processing waits for the next link second");
         event("state", "state", "responding");
         require(frame().processMillis >= 0 && frame().rxMillis >= 0, "completed phase timing recorded");
         event("text", "answer", "Hotovo.", "streaming", true);
@@ -68,6 +75,9 @@ public final class VoiceLifecycleCheck {
         if (!Boolean.getBoolean("luna.legacySdk")) require(!spec.opaque(), "transparent dock");
         require(shown == 2 && OverlaySpec.BOTTOM.equals(spec.anchor()) && OverlaySpec.NONE.equals(spec.enter())
             && frame().tx == 36 && frame().answer.equals("Hotovo."), "docked switch preserves turn");
+        event("appearance", "background", .3);
+        require(shown == 2 && frame().nextLabelAt(frame().phaseAt) == Long.MAX_VALUE,
+            "docked ignores backdrop and has no telemetry timer");
         event("appearance", "reactive", false, "theme", "light", "textScale", 1.4);
         response("getVoiceAppearance", "reactive", true, "theme", "dark");
         event("level", "level", .88);
@@ -95,6 +105,30 @@ public final class VoiceLifecycleCheck {
         response("getVoiceState", "skinSelected", true, "overlay", "full", "state", "listening");
         require(calls.equals(java.util.Arrays.asList("show", "getVoiceText", "getVoiceAppearance")),
             "restored overlay precedes text and appearance");
+        int before = shown;
+        long opened = frame().openedAt;
+        response("getVoiceAppearance", "background", .4);
+        boolean legacy = Boolean.getBoolean("luna.legacySdk");
+        require(shown == before + 1 && (legacy || !spec.opaque()) && OverlaySpec.NONE.equals(spec.enter())
+            && frame().background == .4f, "late appearance clears opaque without entry fade");
+        response("getVoiceText", "answer", "Still here");
+        LunaPlugin.Frame partial = frame();
+        event("appearance", "background", 0);
+        require(shown == before + 1 && frame().background == 0 && !frame().sameContent(partial),
+            "transparent slider updates redraw in place");
+        event("appearance", "background", 1);
+        require(shown == before + 2 && (legacy || spec.opaque()) && OverlaySpec.NONE.equals(spec.enter())
+            && frame().openedAt == opened && frame().answer.equals("Still here")
+            && requests.get("getVoiceText").isEmpty(), "opaque swap preserves turn without refetch");
+        event("appearance", "background", .99);
+        require(legacy || !spec.opaque(), "even slight transparency clears opaque");
+        event("appearance", "background", null);
+        require(frame().background == 1 && (legacy || spec.opaque()), "skin default restores black");
+        event("overlay", "overlay", "hidden");
+        event("appearance", "background", .5);
+        event("overlay", "overlay", "full");
+        require((legacy || !spec.opaque()) && OverlaySpec.FADE.equals(spec.enter()),
+            "fresh translucent overlay uses host fade");
         plugin.stop();
         System.out.println("LUNA voice lifecycle passed");
     }

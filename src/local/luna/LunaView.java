@@ -37,7 +37,9 @@ final class LunaView extends View {
     private int blackFrames;
     private final float density;
     private final Readout command = new Readout(), answer = new Readout(), tool = new Readout();
-    private boolean animate;
+    volatile boolean animate = true;
+    private long nextChange;
+    private final Runnable redraw = this::invalidate;
     private LunaPlugin.Frame retained;
     private float envelope;
     private final RadarMotion radarMotion = new RadarMotion();
@@ -62,9 +64,9 @@ final class LunaView extends View {
     private int backdrop, primary, secondary, received, sent, accent, grid;
     private static final String FULL = "full", DOCKED = "docked";
 
-    LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked, boolean fadeFromBlack) {
+    LunaView(Context context, Supplier<LunaPlugin.Frame> source, String fontPath, boolean docked, boolean fadeFromBlack, boolean opaque) {
         super(context);
-        if (!docked) setBackgroundColor(android.graphics.Color.BLACK);
+        if (opaque) setBackgroundColor(android.graphics.Color.BLACK);
         this.source = source;
         this.docked = docked;
         this.fadeFromBlack = fadeFromBlack;
@@ -83,6 +85,11 @@ final class LunaView extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
+        removeCallbacks(redraw);
+        // Enable event notifications before sampling the frame to avoid missing an update.
+        animate = Build.VERSION.SDK_INT >= 26 ? ValueAnimator.areAnimatorsEnabled()
+            : android.provider.Settings.Global.getFloat(getContext().getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0;
         LunaPlugin.Frame current = source.get();
         boolean visible = (docked ? DOCKED : FULL).equals(current.mode);
         if (visible) retained = current;
@@ -97,7 +104,7 @@ final class LunaView extends View {
             tool.reset();
         }
         long now = SystemClock.uptimeMillis();
-        animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
+        nextChange = animate ? Long.MAX_VALUE : retained.nextLabelAt(now);
         // Give the host opaque frames before any moving content reaches the surface.
         // Keep the first opaque draw free of font loading and path construction.
         if (bootStart >= 0 || blackFrames > 0 || !animate || !visible) prepareGraphics();
@@ -121,12 +128,14 @@ final class LunaView extends View {
         canvas.restore();
         if (fadeFromBlack && animate && now - bootStart < 300)
             canvas.drawColor(alpha(Color.BLACK, 1 - ease((now - bootStart) / 300f)));
-        // Follow the display's refresh rate for smooth VFX; when system animations
-        // are disabled, keep the slower refresh for live telemetry and text.
-        if (visible) {
-            if (animate) postInvalidateOnAnimation();
-            else postInvalidateDelayed(32);
-        }
+        if (visible && animate) postInvalidateOnAnimation();
+        else if (visible && nextChange != Long.MAX_VALUE)
+            postDelayed(redraw, Math.max(0, nextChange - SystemClock.uptimeMillis()));
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(redraw);
+        super.onDetachedFromWindow();
     }
 
     private void palette() {
@@ -141,14 +150,14 @@ final class LunaView extends View {
     }
 
     private void drawFull(Canvas c, float w, float h, LunaPlugin.Frame f, long now) {
-        c.drawColor(backdrop);
+        c.drawColor(alpha(backdrop, f.background));
         boolean compact = h <= 460;
         float left = clamp(w * .05f, 14, 64), right = w - left, width = right - left;
         float y = compact ? 10 : clamp(h * .038f, 16, 50);
         float header = clamp(h * .05f, 28, 54);
         drawMasthead(c, left, right, y + header / 2, f.textScale, width);
         long age = now - bootStart;
-        if (animate && age < 360)
+        if (animate && f.background == 1 && age < 360)
             rectangle(c, 0, 0, w, y + header, alpha(backdrop, 1 - RadarMotion.boot(age, 100, true)));
         y += header + (compact ? 6 : clamp(h * .022f, 8, 26));
         // LCARS ACCESS is 49 px on the dashboard's 800 px design canvas.
@@ -187,7 +196,7 @@ final class LunaView extends View {
         float dialogBottom = foot - (compact ? 12 : clamp(h * .047f, 20, 52));
         drawDialog(c, left, dialogTop, width, dialogBottom, dialogSize, labelSize, f);
         drawRail(c, left, right, foot, f, labelSize);
-        if (animate && age < 820)
+        if (animate && f.background == 1 && age < 820)
             rectangle(c, 0, foot, w, h, alpha(backdrop, 1 - RadarMotion.boot(age, 560, true)));
     }
 
@@ -250,7 +259,7 @@ final class LunaView extends View {
         drawMetric(c, values, divider + 2 * cell, y + heading, bottom, readoutY, cell,
             "LINK TIME", linkTimeText.clock(seconds), 0, primary, labelSize, f, "PROCESS", f.processMillis < 0 ? "—" : processText.process(f.processMillis));
         // Reveal the readout inside a stable frame throughout startup.
-        if (animate && age < 560)
+        if (animate && f.background == 1 && age < 560)
             rectangle(c, divider, y, right, bottom, alpha(backdrop, 1 - RadarMotion.boot(age, 300, true)));
         line(c, x, y, right, y, grid, 1);
         line(c, x, bottom, right, bottom, grid, 1);
@@ -808,7 +817,10 @@ final class LunaView extends View {
                     }
                     pageLines = java.util.Arrays.copyOf(starts, pages);
                 }
-                int page = (int) ((Math.max(0, now - readingSince) / 4500) % pageLines.length);
+                long elapsed = Math.max(0, now - readingSince);
+                if (!animate && pageLines.length > 1)
+                    nextChange = Math.min(nextChange, now + 4500 - elapsed % 4500);
+                int page = (int) ((elapsed / 4500) % pageLines.length);
                 offset = layout.getLineTop(pageLines[page]);
             }
             offset = scroll.advance(offset, now, animate);

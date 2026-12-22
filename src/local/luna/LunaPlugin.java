@@ -81,7 +81,7 @@ public class LunaPlugin implements KioskPlugin {
                 if (host != null && selected && session == generation && revision == appearanceRevision
                         && ok && data instanceof Map) {
                     applyAppearance((Map<?, ?>) data);
-                    publish();
+                    update();
                 }
             }
         });
@@ -207,14 +207,28 @@ public class LunaPlugin implements KioskPlugin {
         streaming = Boolean.TRUE.equals(words.get("streaming"));
     }
 
-    private void publish() { frame = new Frame(this); }
+    private boolean drawnOpaque;
+    private NativeFactory activeFactory;
+
+    private void publish() {
+        Frame previous = frame;
+        frame = new Frame(this);
+        if (activeFactory != null) {
+            LunaView view = activeFactory.view;
+            if (view != null && !view.animate && !frame.sameContent(previous))
+                view.postInvalidateOnAnimation();
+        }
+    }
 
     private boolean fadeFromBlack;
 
     private void update() {
         publish();
         String next = selected ? mode : "hidden";
-        if (next.equals(drawn)) return;
+        boolean opaque = "full".equals(next) && background == 1;
+        if (next.equals(drawn) && opaque == drawnOpaque) return;
+        drawnOpaque = opaque;
+        activeFactory = null;
         boolean switching = !"hidden".equals(drawn) && !"hidden".equals(next);
         drawn = next;
         if ("hidden".equals(next)) {
@@ -227,14 +241,14 @@ public class LunaPlugin implements KioskPlugin {
                                    : OverlaySpec.fullScreen();
         if (!docked) {
             try {
-                spec.opaque(true);
+                spec.opaque(opaque);
             } catch (LinkageError olderHost) {
                 // Older hosts keep drawing the dashboard under the skin.
             }
         }
-        fadeFromBlack = !docked && !switching;
+        fadeFromBlack = opaque && !switching;
         spec.onTop(true).touchable(false).closeOnBack(false)
-            .enter(docked && !switching ? OverlaySpec.FADE : OverlaySpec.NONE)
+            .enter(!opaque && !switching ? OverlaySpec.FADE : OverlaySpec.NONE)
             .exit(OverlaySpec.FADE).transitionDuration(300);
         host.showOverlay(KEY, spec, createOverlayFactory(asset, docked));
         // Queue the text snapshot only after the host has the overlay specification.
@@ -244,15 +258,34 @@ public class LunaPlugin implements KioskPlugin {
     protected final Frame currentFrame() { return frame; }
 
     protected OverlayFactory createOverlayFactory(String asset, boolean docked) {
-        final boolean initialFullscreen = fadeFromBlack;
-        return new OverlayFactory() {
-            @Override public View create(Context context, KsTheme theme) {
-                return new LunaView(context, () -> frame, asset, docked, initialFullscreen);
-            }
-        };
+        activeFactory = new NativeFactory(asset, docked);
+        return activeFactory;
+    }
+
+    private final class NativeFactory implements OverlayFactory {
+        private final String asset;
+        private final boolean docked, opaque = drawnOpaque, initialFullscreen = fadeFromBlack;
+        private volatile LunaView view;
+
+        NativeFactory(String asset, boolean docked) {
+            this.asset = asset;
+            this.docked = docked;
+        }
+
+        @Override public View create(Context context, KsTheme theme) {
+            LunaView created = new LunaView(context, () -> frame, asset, docked, initialFullscreen, opaque);
+            view = created;
+            return created;
+        }
+
+        @Override public void onDestroy(View destroyed) {
+            if (view == destroyed) view = null;
+        }
     }
 
     @Override public synchronized void stop() {
+        activeFactory = null;
+        drawnOpaque = false;
         host = null;
         generation++;
         selected = following = false;
@@ -285,6 +318,31 @@ public class LunaPlugin implements KioskPlugin {
         final float level, textScale, background;
         final int rx, tx;
         final long openedAt, phaseAt, rxMillis, txMillis, processMillis;
+
+        boolean sameContent(Frame other) {
+            return mode.equals(other.mode) && phase.equals(other.phase) && command.equals(other.command)
+                && answer.equals(other.answer) && tool.equals(other.tool) && streaming == other.streaming
+                && reactive == other.reactive && level == other.level && textScale == other.textScale
+                && (!"full".equals(mode) || background == other.background)
+                && rx == other.rx && tx == other.tx && openedAt == other.openedAt && phaseAt == other.phaseAt
+                && rxMillis == other.rxMillis && txMillis == other.txMillis && processMillis == other.processMillis;
+        }
+
+        // Absolute uptime of the next visible label change with motion disabled.
+        long nextLabelAt(long now) {
+            boolean listening = "listening".equals(phase), responding = "responding".equals(phase);
+            long next = Long.MAX_VALUE;
+            if (!listening && !responding && !"processing".equals(phase)
+                    && phaseAt <= openedAt && now <= openedAt + 800) next = openedAt + 801;
+            if (!"full".equals(mode) || ("idle".equals(phase) && phaseAt > openedAt)) return next;
+            next = Math.min(next, now + 1000 - (now - openedAt) % 1000);
+            if (listening || responding) {
+                long duration = (listening ? rxMillis : txMillis) + now - phaseAt;
+                // TelemetryText.duration rounds to the nearest tenth.
+                next = Math.min(next, now + 100 - (duration + 50) % 100);
+            }
+            return next;
+        }
 
         Frame(LunaPlugin plugin) {
             mode = plugin.mode;
