@@ -1,22 +1,14 @@
-<div align="center">
-
 # LUNA · Voice Skin
 
-**A little Starfleet magic for your voice assistant.**
+Talking to your home is cool. Talking to your starship is even cooler. 🖖
 
-`HOME ASSISTANT` · `KIOSK SATELLITE` · `LCARS`
+**LUNA gives Kiosk Satellite a voice display inspired by Star Trek.** Your question appears in blue, the answer in orange. The radar responds to the conversation. You can use it with any dashboard.
 
-</div>
-
-![LUNA browser design preview](docs/luna-browser-design-preview.jpg)
-
-*Browser design preview with simulated dialogue and telemetry.*
+**[Try the silent demo](https://iluminanti.github.io/luna-voice-skin-public/preview/)** · [Latest release](https://github.com/Iluminanti/luna-voice-skin-public/releases/latest) · [How it works](#how-it-works)
 
 ## What is LUNA?
 
-LUNA is a voice skin for Kiosk Satellite, designed to complement the [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public). It turns the assistant overlay into a communications console with animated rings, a conversation transcript, signal activity and channel telemetry. It supports full-screen and docked modes. Blue represents receiving, orange transmission, and the orange centre pulses like a heartbeat.
-
-<img src="assets/icon.png" width="72" alt="LUNA radar icon">
+A full-screen or docked skin for **Android 7.0+** and **Kiosk Satellite 2026.11.14+**. Kiosk Satellite handles voice recognition and playback through your configured assistant. LUNA displays the conversation without storing it or making network requests.
 
 ## Installation
 
@@ -26,7 +18,7 @@ Use the button below to open LUNA Voice Skin in Kiosk Satellite. Review the plug
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=Iluminanti/luna-voice-skin-public)
 
-Once listed in [Community Plugins](https://kiosksatellite.com/plugins/), search for `LUNA Voice Skin` in **Settings > Plugin Manager > Browse plugins**. If it is missing, use the manual steps below.
+[Community submission #112](https://github.com/jxlarrea/kiosk-satellite-plugins/issues/112) passed the automated checks and is awaiting review. You can install from the repository now. Once listed in [Community Plugins](https://kiosksatellite.com/plugins/), search for `LUNA Voice Skin` in **Settings > Plugin Manager > Browse plugins**. If it is missing, use the manual steps below.
 
 ### Manual
 
@@ -40,52 +32,52 @@ Enable the plugin and select **LUNA Voice Skin** under **Voice Satellite > Appea
 
 If a developer ZIP is already installed, Kiosk may require removing that local installation before switching to the repository. Removing a plugin deletes its settings; review and save any settings before doing so.
 
-## From the wall to the wrist
-
-On my [LCARS dashboard](https://github.com/Iluminanti/lcars-dashboard-public) I can glance at the atelier temperature. When my hands are full, I ask the same question aloud. The tablet opens LUNA, the radar pulses and the answer appears where I expect it. When Kiosk Satellite dismisses the overlay, the dashboard is there again.
-
-**COM BADGE** takes the same idea to a watch. The instrument changes while the frame and the Assist shortcut stay put. The [watch grid and examples](https://github.com/Iluminanti/lcars-dashboard-public/blob/main/docs/com-badge.md) show how to try this on another display. Each device starts its own voice turn. LUNA works with any dashboard.
-
-![Simulated conversation showing the atelier temperature](assets/voice-skin.png)
-
-*The picker thumbnail comes from the browser demo. It uses fictional readings.*
-
 ## Try the design
 
-Open the [LUNA design preview](https://iluminanti.github.io/luna-voice-skin-public/preview/). To run it locally, open `preview/index.html` in a browser. It uses fictional dialogue and simulated audio levels, needs no Home Assistant connection, and has controls for replaying the animation. The preview is silent.
+<p align="center"><a href="https://iluminanti.github.io/luna-voice-skin-public/preview/"><img src="assets/voice-skin.png" width="640" alt="LUNA showing a simulated question and answer about the atelier temperature"></a></p>
 
-On a Redmi Pad with Kiosk Satellite 2026.12.27 and LUNA 1.1.44, fullscreen animation was smooth with no visible flash using opaque rendering and hybrid plugin overlays. See the [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issuecomment-7894926589) for the comparison. Results may vary by device.
+[Replay the conversation](https://iluminanti.github.io/luna-voice-skin-public/preview/) or open `preview/index.html` locally. Choose **Simulate Voice**. The silent demo uses fictional dialogue and audio levels. No Home Assistant connection is needed.
+
+[Full portrait preview](docs/luna-browser-design-preview.jpg) · [Radar icon](assets/icon.png)
+
+## From the wall to the wrist
+
+[LCARS · The wall](https://github.com/Iluminanti/lcars-dashboard-public) · [LUNA · The voice](#installation) · [COM BADGE · The wrist](https://github.com/Iluminanti/lcars-dashboard-public/blob/main/docs/com-badge.md)
+
+I work in **Photography & Technical Research** at [KHS.agency](https://khs.agency/). When I ask how warm the atelier is, I want to see whether the computer heard me before I start asking the same question again. 😄
+
+That’s where the blue and orange came from. On my Xiaomi Redmi Pad the colours tell me whose turn it is. When the conversation ends, the dashboard comes back. On my Apple Watch Ultra 2, Assist starts its own conversation.
+
+## How it works
+
+Kiosk Satellite controls wake words, audio, visibility and how long answers remain on screen. LUNA receives text, state and relative audio levels. The meter shows relative activity. It cannot measure sound pressure in decibels.
+
+The [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issuecomment-7894926589) covers LUNA 1.1.44 and Kiosk Satellite 2026.12.27. Opaque rendering with hybrid plugin overlays gave smooth fullscreen motion without a visible flash on that Redmi Pad.
+
+- [Native view](src/local/luna/LunaView.java), [radar timing](src/local/luna/RadarMotion.java), and [host integration](src/local/luna/LunaPlugin.java)
+- [Plugin manifest and capabilities](kiosk-satellite-plugin.json)
+- [Lifecycle test](tests/VoiceLifecycleCheck.java) and [radar timing test](tests/RadarMotionCheck.java)
 
 ## Build and test
 
-The plugin requires Android 7.0+ and Kiosk Satellite **2026.11.14+**. Building requires Java 17+, Android platform 35 and Android Build Tools, with `ANDROID_HOME` configured.
+For contributors, use Java 17+, Android platform 35 and Android Build Tools. Set `ANDROID_HOME` and increment the manifest version before building a changed package.
 
 ```sh
 scripts/build.sh
 scripts/test.sh
 ```
 
-The build script fetches the official Kiosk Satellite plugin SDK at a pinned revision, or uses `KIOSK_PLUGIN_SDK` if set to a checkout at that exact revision. It creates a Developer Tools ZIP and checksum in `dist/`; the test script uses the generated SDK JAR, simulates the plugin lifecycle, and checks radar timing, relay geometry, text reveal and native dimensions and patterns against the design preview. The tests do not verify Android rendering or answer pagination. Before building modified code, increment the manifest version so an existing package is not overwritten.
+The build fetches the pinned official SDK or uses a matching checkout in `KIOSK_PLUGIN_SDK`. Tests cover the simulated lifecycle, radar geometry, timing and text reveal. Check native rendering and pagination on a device. The browser error scene is illustrative.
 
-For developer testing, verify the ZIP checksum and use **Plugin Manager → Developer Tools → Install from ZIP**. Local ZIP installations do not receive repository update checks. To revert, select the previous skin or disable the plugin.
+For local testing, verify the checksum in `dist/` and use **Plugin Manager → Developer Tools → Install from ZIP**. Local installs do not receive repository updates. To revert, select the previous skin or disable LUNA.
 
-Releases are built and uploaded by GitHub Actions from the release tag. The workflow uses the pinned official SDK, builds the ZIP and runs the lifecycle test before uploading the ZIP, checksum and generated manifest. A published stable release is required for repository installation; prereleases are not discovered by Kiosk Satellite.
-
-## How it works
-
-The host supplies the conversation text, state and normalized audio levels, and controls wake words, audio playback, overlay visibility, dismissal and answer hold. LUNA does not store conversation data or make network requests. Displayed levels are normalized samples, not calibrated sound measurements. The browser fixture uses sample values; its error scene is a visual proposal and does not establish that the plugin receives a native error event.
-
-- [Native view](src/local/luna/LunaView.java), [radar timing](src/local/luna/RadarMotion.java), and [host integration](src/local/luna/LunaPlugin.java)
-- [Plugin manifest and capabilities](kiosk-satellite-plugin.json)
-- [Lifecycle test](tests/VoiceLifecycleCheck.java) and [radar timing test](tests/RadarMotionCheck.java)
+Repository installs require a stable release. GitHub Actions builds and tests the tagged version and attaches the ZIP, checksum and manifest.
 
 ## The story
 
-I’m Marko Polasek, a photographer and technical director. My work sits at the intersection of photography, technology and visual production. I’m interested in how things look, how they work and how they could work better.
+The radar has one little detail I kept coming back to. The rings change with the conversation, but the heartbeat in the centre stays orange. Watch the centre when the question turns into an answer.
 
-LUNA is my personal project combining smart home technology, Star Trek, design and experimentation with AI.
-
-I’m not a software developer. I develop the concept, visual direction and functional requirements, and I experiment and test. AI helps me turn my ideas into working code.
+*P.S. We’re living in the future. I just wanted mine to look a little more like Star Trek. 🖖*
 
 ## Inspiration & credits
 
@@ -94,22 +86,28 @@ I’m not a software developer. I develop the concept, visual direction and func
 - [TheLCARS color reference](https://www.thelcars.com/colors.php) and the [LCARS community voice skin](https://lcards.unimatrix01.ca/configuration/kiosk-satellite/voice-skin.html#presets) — visual references.
 - [JarvisOS](https://github.com/javedsaikia/JarvisOS), [HA Visualisations](https://github.com/anchorapp100/ha-visualisations), and the community [GLaDOS avatar](https://community.home-assistant.io/t/glados-ai-animation-a-card-synchs-voice-assistant-to-animated-glados/989474) — animation inspiration.
 - [Antonio typeface license](assets/antonio-ofl.txt) — the bundled font uses the SIL Open Font License.
-- **OpenAI Codex** — AI assistance with development and refinement; the project is human-directed.
 
 LCARS and Star Trek belong to their respective rights holders. This independent fan project is not affiliated with or endorsed by them.
 
 ## Credit and reuse
 
-If this inspires something you make, I’d love a small mention in your README, credits or About screen. Feel free to use this line.
+Made for fun, shared for inspiration. If you build something with it, I’d love to see it. 😄
 
-> LCARS · LUNA · COM BADGE — system concept, interface design and visual direction by [Marko Polasek (Iluminanti)](https://github.com/Iluminanti).
-
-A [machine-readable citation](CITATION.cff) is available for this project.
-
-The original code is available under the [MIT License](LICENSE). Keep its copyright and license notice with copies or substantial portions of the code.
-
-My original guides, grid diagrams and artwork are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). When sharing them, credit Marko Polasek (Iluminanti), link to the source and license, and indicate any changes. Both licenses allow commercial use. A mention for inspiration alone is always welcome and entirely optional.
-
-These permissions cover only my contributions. Star Trek, LCARS and third-party names, marks, fonts and other material remain subject to their respective rights.
+**Marko Polášek** · [Iluminanti](https://github.com/Iluminanti)<br>
+Code assisted by OpenAI Codex.
 
 *Live long and prosper. 🖖*
+
+[Code · MIT](LICENSE) · [Guides and artwork · CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Citation](CITATION.cff) · [JSON-LD](https://raw.githubusercontent.com/Iluminanti/Iluminanti/main/profile.jsonld)
+
+<details>
+<summary>Attribution and licence details</summary>
+
+System concept, interface design and visual direction for LCARS, LUNA and COM BADGE by Marko Polasek (Iluminanti).
+
+- Keep the MIT licence and copyright notice with copies or substantial portions of the code.
+- When sharing original guides, diagrams or artwork, credit the author, link to the source and CC BY 4.0 licence, and indicate any changes.
+
+Both licences allow commercial use. Credit for inspiration alone is optional. Third-party names, marks, fonts and other material retain their own terms.
+
+</details>

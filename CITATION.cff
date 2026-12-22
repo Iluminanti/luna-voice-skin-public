@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Please credit Marko Polasek (Iluminanti) for the system concept, interface design and visual direction connecting LCARS, LUNA and COM BADGE."
+message: "To cite this project, use the details below."
 type: software
 title: "LUNA Voice Skin for Kiosk Satellite"
 authors:
@@ -7,3 +7,13 @@ authors:
     given-names: "Marko"
     website: "https://github.com/Iluminanti"
 repository-code: "https://github.com/Iluminanti/luna-voice-skin-public"
+abstract: >-
+  LUNA is a Kiosk Satellite voice skin tested on Xiaomi Redmi Pad. It displays conversation events from the host and works independently of the LCARS Home Assistant dashboard. The related COM BADGE design for Apple Watch Ultra 2 uses static backgrounds and a separate Assist shortcut.
+keywords:
+  - Home Assistant
+  - Kiosk Satellite
+  - LCARS
+  - LUNA
+  - COM BADGE
+  - Xiaomi Redmi Pad
+  - Apple Watch Ultra 2
