@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please credit Marko Polasek (Iluminanti) for the system concept, interface design and visual direction connecting LCARS, LUNA and COM BADGE."
+type: software
+title: "LUNA Voice Skin for Kiosk Satellite"
+authors:
+  - family-names: "Polasek"
+    given-names: "Marko"
+    website: "https://github.com/Iluminanti"
+repository-code: "https://github.com/Iluminanti/luna-voice-skin-public"

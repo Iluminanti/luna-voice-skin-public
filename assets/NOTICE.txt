@@ -1,0 +1,10 @@
+LUNA Voice Skin
+LCARS, LUNA and COM BADGE system concept, interface design and visual direction by Marko Polasek (Iluminanti).
+Implementation assisted by OpenAI Codex.
+Source: https://github.com/Iluminanti/luna-voice-skin-public
+Original code: MIT (see LICENSE).
+Original artwork in icon.png and voice-skin.png: CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Credit the creator, link the source and license, and indicate changes.
+Third-party material, including Star Trek marks, is excluded.
+Antonio is licensed separately under the SIL OFL (see antonio-ofl.txt).
