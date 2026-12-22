@@ -99,7 +99,7 @@ LCARS and Star Trek belong to their respective rights holders. This independent 
 
 Made for fun, shared for inspiration. If you build something with it, I’d love to see it. 😄
 
-**Marko Polášek** · [Iluminanti](https://github.com/Iluminanti)<br>
+**Marko Polasek** · [Iluminanti](https://github.com/Iluminanti)<br>
 Code assisted by OpenAI Codex.
 
 *Live long and prosper. 🖖*
