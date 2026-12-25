@@ -66,7 +66,7 @@ The [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issu
 
 ## Build and test
 
-Source version: `1.1.49`
+Source version: `1.1.50`
 
 For contributors, use Java 17+, Android platform 35 and Android Build Tools. Set `ANDROID_HOME` and increment the manifest version before building a changed package.
 
