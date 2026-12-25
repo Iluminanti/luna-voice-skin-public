@@ -48,7 +48,7 @@ If a developer ZIP is already installed, Kiosk may require removing that local i
 
 ## From the wall to the wrist
 
-[LCARS · The wall](https://github.com/Iluminanti/lcars-dashboard-public) · [LUNA · The voice](#installation) · [COM BADGE · The wrist](https://github.com/Iluminanti/lcars-dashboard-public/blob/main/docs/com-badge.md)
+[LCARS · The wall](https://github.com/Iluminanti/lcars-dashboard-public) · [LUNA · The voice](https://github.com/Iluminanti/luna-voice-skin-public) · [COM BADGE · The wrist](https://github.com/Iluminanti/lcars-dashboard-public/blob/main/docs/com-badge.md)
 
 I work in **Photography & Technical Research** at [KHS.agency](https://khs.agency/). When I ask how warm the atelier is, I want to see whether the computer heard me before I start asking the same question again. 😄
 
