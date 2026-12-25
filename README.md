@@ -79,7 +79,13 @@ The build fetches the pinned official SDK or uses a matching checkout in `KIOSK_
 
 For local testing, verify the checksum in `dist/` and use **Plugin Manager → Developer Tools → Install from ZIP**. Local installs do not receive repository updates. To revert, select the previous skin or disable LUNA.
 
-Repository installs require a stable release. When changing the manifest version, update the source version above. Run `python3 scripts/check-release.py "$TAG"` with TAG set to the intended release tag before publishing. GitHub Actions checks the source version, manifest and tag before building. It verifies the ZIP, checksum and both manifests before upload and checks the published files again after download.
+### Publish a stable release
+
+1. Update the manifest and source version above. Run `python3 scripts/check-release.py "$TAG"` with TAG set to the intended version, such as `v1.2.3`. Merge the reviewed source into main.
+2. In [Release plugin](https://github.com/Iluminanti/luna-voice-skin-public/actions/workflows/release.yml), use **Run workflow** on **main** and enter the new tag. This authorizes publication once the checks pass. Do not create the tag or publish a release separately.
+3. Actions creates a draft for the selected commit, builds and tests the plugin, then checks the ZIP, checksum and both manifests. It downloads the three draft assets and compares them byte for byte before publishing. Verify the resulting tag and installation.
+
+If a build or prepublication check fails, inspect the run and draft. A retry refuses an existing draft or tag. Resolve the cause and review any draft removal separately. A failure during or after publication requires checking the actual release state before retrying.
 
 ## The story
 

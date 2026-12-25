@@ -1,14 +1,19 @@
 name: Release plugin
 on:
-  release:
-    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Publish a new stable version from main after verification (vMAJOR.MINOR.PATCH)'
+        required: true
+        type: string
   push:
     branches: [main]
     paths:
       - README.md
       - kiosk-satellite-plugin.json
       - scripts/check-release.py
+      - scripts/release.py
+      - tests/test_release.py
       - .github/workflows/release.yml
 permissions:
   contents: read
@@ -19,23 +24,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check-release.py
+      - run: python3 -B tests/test_release.py
 
   build:
-    if: github.event_name != 'push'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    concurrency: luna-stable-release
+    timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
     permissions:
       contents: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Require an existing release tag
+        with:
+          persist-credentials: false
+      - run: python3 -B tests/test_release.py
+      - run: python3 -I scripts/public-check.py --online
+      - name: Create a new draft for this commit
+        id: draft
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$GITHUB_REF_TYPE" = tag
-          gh release view "$GITHUB_REF_NAME"
-          python3 scripts/check-release.py "$GITHUB_REF_NAME"
+        run: python3 scripts/release.py draft
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           repository: jxlarrea/kiosk-satellite-plugins
           ref: c5ea04f18d040be5c0bb6b551bc29265871100ac
           path: .kiosk-sdk
@@ -52,21 +65,8 @@ jobs:
         run: |
           scripts/build.sh
           scripts/test.sh
-      - name: Attach plugin assets
+      - name: Verify the build, upload, download, compare and publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 scripts/check-release.py "$GITHUB_REF_NAME" dist
-          zip="dist/luna-voice-skin-${GITHUB_REF_NAME#v}.zip"
-          gh release upload "$GITHUB_REF_NAME" "$zip" "$zip.sha256" dist/kiosk-satellite-plugin.json
-      - name: Verify published release files
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          target=$(mktemp -d)
-          gh release download "$GITHUB_REF_NAME" --dir "$target"
-          python3 scripts/check-release.py "$GITHUB_REF_NAME" "$target"
-          zip="dist/luna-voice-skin-${GITHUB_REF_NAME#v}.zip"
-          for file in "$zip" "$zip.sha256" dist/kiosk-satellite-plugin.json; do
-            cmp "$file" "$target/${file##*/}"
-          done
+          DRAFT_ID: ${{ steps.draft.outputs.id }}
+        run: python3 scripts/release.py publish
