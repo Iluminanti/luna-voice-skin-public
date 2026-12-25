@@ -66,6 +66,8 @@ The [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issu
 
 ## Build and test
 
+Source version: `1.1.48`
+
 For contributors, use Java 17+, Android platform 35 and Android Build Tools. Set `ANDROID_HOME` and increment the manifest version before building a changed package.
 
 ```sh
@@ -77,7 +79,7 @@ The build fetches the pinned official SDK or uses a matching checkout in `KIOSK_
 
 For local testing, verify the checksum in `dist/` and use **Plugin Manager → Developer Tools → Install from ZIP**. Local installs do not receive repository updates. To revert, select the previous skin or disable LUNA.
 
-Repository installs require a stable release. GitHub Actions builds and tests the tagged version and attaches the ZIP, checksum and manifest.
+Repository installs require a stable release. When changing the manifest version, update the source version above. Run `python3 scripts/check-release.py "$TAG"` with TAG set to the intended release tag before publishing. GitHub Actions checks the source version, manifest and tag before building. It verifies the ZIP, checksum and both manifests before upload and checks the published files again after download.
 
 ## The story
 

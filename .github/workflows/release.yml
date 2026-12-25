@@ -3,10 +3,27 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - kiosk-satellite-plugin.json
+      - scripts/check-release.py
+      - .github/workflows/release.yml
 permissions:
-  contents: write
+  contents: read
 jobs:
+  documentation:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check-release.py
+
   build:
+    if: github.event_name != 'push'
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +33,7 @@ jobs:
         run: |
           test "$GITHUB_REF_TYPE" = tag
           gh release view "$GITHUB_REF_NAME"
+          python3 scripts/check-release.py "$GITHUB_REF_NAME"
       - uses: actions/checkout@v4
         with:
           repository: jxlarrea/kiosk-satellite-plugins
@@ -28,9 +46,6 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android build tools
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Check release version
-        run: |
-          python3 -c 'import json, os; assert json.load(open("kiosk-satellite-plugin.json"))["version"] == os.environ["GITHUB_REF_NAME"].removeprefix("v")'
       - name: Build and test
         env:
           KIOSK_PLUGIN_SDK: ${{ github.workspace }}/.kiosk-sdk
@@ -41,4 +56,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.zip.sha256 dist/kiosk-satellite-plugin.json
+          python3 scripts/check-release.py "$GITHUB_REF_NAME" dist
+          zip="dist/luna-voice-skin-${GITHUB_REF_NAME#v}.zip"
+          gh release upload "$GITHUB_REF_NAME" "$zip" "$zip.sha256" dist/kiosk-satellite-plugin.json
+      - name: Verify published release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          target=$(mktemp -d)
+          gh release download "$GITHUB_REF_NAME" --dir "$target"
+          python3 scripts/check-release.py "$GITHUB_REF_NAME" "$target"
+          zip="dist/luna-voice-skin-${GITHUB_REF_NAME#v}.zip"
+          for file in "$zip" "$zip.sha256" dist/kiosk-satellite-plugin.json; do
+            cmp "$file" "$target/${file##*/}"
+          done
