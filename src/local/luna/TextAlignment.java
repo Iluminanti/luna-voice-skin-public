@@ -7,8 +7,14 @@ final class TextAlignment {
     // baseline and the comma drops 344 below. Keep this envelope fixed
     // across a turn, even when the visible text contains no accents.
     static int lineHeight(float size) { return Math.max(1, (int) Math.ceil(size * 1.4f)); }
-    static int lineBaseline(float size) {
-        return Math.round((lineHeight(size) + size * (2275 - 344) / 2048f) / 2);
+    static int fullLineHeight(float size) {
+        // Integer baselines need enough whole pixels on both sides.
+        int ink = (int) Math.ceil(2275 * size / 2048f) + (int) Math.ceil(344 * size / 2048f);
+        return Math.max(ink, (int) Math.ceil(size * 1.3f));
+    }
+
+    static int lineBaseline(float size, int height) {
+        return Math.round((height + size * (2275 - 344) / 2048f) / 2);
     }
 
     static float dockQuestionSize(float scale) { return Math.min(15 * scale, 22); }

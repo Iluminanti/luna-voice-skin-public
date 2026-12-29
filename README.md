@@ -79,7 +79,7 @@ The [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issu
 
 ## Build and test
 
-Source version: `1.1.53`
+Source version: `1.1.54`
 
 For contributors, use Java 17+, Android platform 35 and Android Build Tools. Set `ANDROID_HOME` and increment the manifest version before building a changed package.
 
@@ -101,6 +101,12 @@ For local testing, verify the checksum in `dist/` and use **Plugin Manager → D
 If a build or prepublication check fails, inspect the run and draft. A retry refuses an existing draft or tag. Resolve the cause and review any draft removal separately. A failure during or after publication requires checking the actual release state before retrying.
 
 </details>
+
+## What’s new in 1.1.54
+
+**Full** uses tighter line spacing for conversations (130% instead of 140%) at the same font size. Android rounds up to whole pixels and leaves room for accents and descenders.
+
+**Docked** keeps its existing line spacing and includes the fixed reply positions described below.
 
 ## What’s new in 1.1.53
 

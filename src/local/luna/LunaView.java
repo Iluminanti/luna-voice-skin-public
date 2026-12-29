@@ -829,8 +829,8 @@ final class LunaView extends View {
                 paint.setTypeface(font);
                 paint.setLetterSpacing(TEXT_TRACKING);
                 paint.setTextSize(size);
-                row = TextAlignment.lineHeight(size);
-                baseline = TextAlignment.lineBaseline(size);
+                row = docked ? TextAlignment.lineHeight(size) : TextAlignment.fullLineHeight(size);
+                baseline = TextAlignment.lineBaseline(size, row);
                 SpannableString lines = new SpannableString(value);
                 lines.setSpan(this, 0, lines.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 layout = StaticLayout.Builder.obtain(lines, 0, lines.length(), paint, width)
