@@ -619,7 +619,7 @@ final class LunaView extends View {
     private void drawDocked(Canvas c, float w, float h, LunaPlugin.Frame f, long now) {
         c.drawColor(backdrop);
         float pad = Math.min(10, h / 14), right = w - pad, bottom = h - pad;
-        float dial = Math.min(h - 2 * pad, w * .32f);
+        float dial = Math.min(12 * pad, w * .32f);
         drawRadar(c, pad, (h - dial) / 2, dial, f, now);
         float left = dial + 2 * pad, width = right - left;
         int color = signal(f);
@@ -632,30 +632,19 @@ final class LunaView extends View {
         caption(c, state, right, 2 * pad, fitCaption(state, label, width - badge - pad, TEXT_TRACKING),
             color, Paint.Align.RIGHT, true, TEXT_TRACKING);
 
-        float size = Math.min(18 * f.textScale, 2.67f * pad);
-        float questionSize = Math.min(15 * f.textScale, 2.2f * pad);
-        boolean hasAnswer = !f.answer.isEmpty();
+        float size = TextAlignment.dockAnswerSize(f.textScale);
+        float questionSize = TextAlignment.dockQuestionSize(f.textScale);
         float top = 3 * pad, limit = bottom - 1.5f * pad;
-        float y = top;
-        if (!f.command.isEmpty()) {
-            int questionHeight = TextAlignment.lineHeight(questionSize);
-            int row = TextAlignment.lineHeight(size);
-            int capacity = Math.max(1, (int) (limit - top - questionHeight) / row);
-            // Reserve the reply slot while listening. Measure the complete reply, never its animated prefix.
-            int lines = hasAnswer && !f.streaming ? answer.prepare(f.answer, width, size).getLineCount() : capacity;
-            int replyHeight = Math.min(capacity, lines) * row;
-            float gap = TextAlignment.dockGap(limit - top, questionHeight, replyHeight);
-            y += gap;
-            float end = hasAnswer ? y + questionHeight : limit;
-            y = command.draw(c, f.command, left, y, width, end, questionSize, received, false, false);
-            if (hasAnswer) y = end + gap;
-        }
-        if (hasAnswer) {
-            c.save();
-            c.translate(0, -1);
-            y = answer.draw(c, f.answer, left, y, width, limit, size, sent, f.streaming, true);
-            c.restore();
-        }
+        float gap = TextAlignment.dockGap(limit - top, f.textScale);
+        float questionTop = top + gap + 1;
+        float questionEnd = questionTop + TextAlignment.lineHeight(questionSize);
+        float replyTop = questionEnd + gap - 2; // Blue +1, orange -1 from the evenly spaced grid.
+        float replyEnd = replyTop + 2 * TextAlignment.lineHeight(size);
+        if (!f.command.isEmpty())
+            command.draw(c, f.command, left, questionTop, width, questionEnd, questionSize, received, false, false);
+        float y = replyTop;
+        if (!f.answer.isEmpty())
+            y = answer.draw(c, f.answer, left, replyTop, width, replyEnd, size, sent, f.streaming, true);
         if (!f.tool.isEmpty() && limit - y >= label * 1.4f)
             tool.draw(c, f.tool, left, y, width, limit, label, secondary, false, false);
 
@@ -826,7 +815,7 @@ final class LunaView extends View {
             pages.reset();
         }
 
-        StaticLayout prepare(String value, float w, float textSize) {
+        private void prepare(String value, float w, float textSize) {
             int columns = Math.max(1, (int) w);
             if (!value.equals(text) || width != columns || size != textSize) {
                 if (text != null && !value.startsWith(text)) {
@@ -847,7 +836,6 @@ final class LunaView extends View {
                 layout = StaticLayout.Builder.obtain(lines, 0, lines.length(), paint, width)
                     .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
             }
-            return layout;
         }
 
         float draw(Canvas c, String value, float x, float y, float w, float bottom,

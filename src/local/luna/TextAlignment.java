@@ -11,8 +11,20 @@ final class TextAlignment {
         return Math.round((lineHeight(size) + size * (2275 - 344) / 2048f) / 2);
     }
 
-    static float dockGap(float available, int questionHeight, int answerHeight) {
-        return Math.max(0, (available - questionHeight - answerHeight) / 3f);
+    static float dockQuestionSize(float scale) { return Math.min(15 * scale, 22); }
+    static float dockAnswerSize(float scale) { return Math.min(18 * scale, 26.7f); }
+
+    // One question and two answer rows, regardless of the incoming text.
+    static int dockRows(float scale) {
+        return lineHeight(dockQuestionSize(scale)) + 2 * lineHeight(dockAnswerSize(scale));
+    }
+
+    static int dockHeight(float scale) {
+        return 140 + Math.max(0, dockRows(scale) - dockRows(1));
+    }
+
+    static float dockGap(float available, float scale) {
+        return Math.max(0, (available - dockRows(scale)) / 3f);
     }
 
     static int viewport(int available, int row) {

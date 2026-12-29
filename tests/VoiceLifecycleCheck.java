@@ -78,10 +78,17 @@ public final class VoiceLifecycleCheck {
         if (!Boolean.getBoolean("luna.legacySdk")) require(!spec.opaque(), "transparent dock");
         require(shown == 2 && OverlaySpec.BOTTOM.equals(spec.anchor()) && OverlaySpec.NONE.equals(spec.enter())
             && frame().tx == 36 && frame().answer.equals("Hotovo."), "docked switch preserves turn");
+        require(spec.height() == 140, "default dock height");
         event("appearance", "background", .3);
         require(shown == 2 && frame().nextLabelAt(frame().phaseAt) == Long.MAX_VALUE,
             "docked ignores backdrop and has no telemetry timer");
         event("appearance", "reactive", false, "theme", "light", "textScale", 1.4);
+        require(spec.height() == TextAlignment.dockHeight(1.4f) && OverlaySpec.NONE.equals(spec.enter()),
+            "large text preserves three rows without an entry flash");
+        int scaledShows = shown;
+        event("text", "answer", "Hotovo. Druhý řádek.", "streaming", true);
+        event("text", "answer", "Hotovo.", "streaming", false);
+        require(shown == scaledShows, "reply length and stream completion never replace the dock");
         response("getVoiceAppearance", "reactive", true, "theme", "dark");
         event("level", "level", .88);
         require(frame().tx == 36 && frame().level < 0 && !frame().reactive && frame().theme.equals("light"),

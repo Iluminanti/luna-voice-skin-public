@@ -208,6 +208,7 @@ public class LunaPlugin implements KioskPlugin {
     }
 
     private boolean drawnOpaque;
+    private int drawnDockHeight;
     private NativeFactory activeFactory;
 
     private void publish() {
@@ -226,7 +227,9 @@ public class LunaPlugin implements KioskPlugin {
         publish();
         String next = selected ? mode : "hidden";
         boolean opaque = "full".equals(next) && background == 1;
-        if (next.equals(drawn) && opaque == drawnOpaque) return;
+        int dockHeight = "docked".equals(next) ? TextAlignment.dockHeight(textScale) : 0;
+        if (next.equals(drawn) && opaque == drawnOpaque && dockHeight == drawnDockHeight) return;
+        drawnDockHeight = dockHeight;
         drawnOpaque = opaque;
         activeFactory = null;
         boolean switching = !"hidden".equals(drawn) && !"hidden".equals(next);
@@ -237,7 +240,7 @@ public class LunaPlugin implements KioskPlugin {
         }
         boolean docked = "docked".equals(next);
         String asset = fontPath;
-        OverlaySpec spec = docked ? OverlaySpec.at(OverlaySpec.BOTTOM).size(500, 140).inset(16)
+        OverlaySpec spec = docked ? OverlaySpec.at(OverlaySpec.BOTTOM).size(500, dockHeight).inset(16)
                                    : OverlaySpec.fullScreen();
         if (!docked) {
             try {
@@ -286,6 +289,7 @@ public class LunaPlugin implements KioskPlugin {
     @Override public synchronized void stop() {
         activeFactory = null;
         drawnOpaque = false;
+        drawnDockHeight = 0;
         host = null;
         generation++;
         selected = following = false;

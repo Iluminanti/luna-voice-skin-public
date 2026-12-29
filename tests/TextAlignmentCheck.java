@@ -27,13 +27,16 @@ public final class TextAlignmentCheck {
         }
         require(TextAlignment.lineHeight(20) == 28 && TextAlignment.lineHeight(16) == 23,
             "original row heights");
-        for (int rows : new int[]{1, 2}) {
-            int question = TextAlignment.lineHeight(15), answer = rows * TextAlignment.lineHeight(18);
-            float gap = TextAlignment.dockGap(115 - 30, question, answer);
-            if (rows == 2) require(gap == 4f, "four units between Docked blocks");
-            float blue = 30 + gap, orange = blue + question + gap;
-            require(gap > 0 && Math.abs(115 - orange - answer - gap) < .001f,
-                "three equal gaps between the fixed badge and meter");
+        require(TextAlignment.dockHeight(1) == 140 && TextAlignment.dockGap(85, 1) == 4,
+            "original Docked geometry at normal scale");
+        for (float scale : new float[]{.5f, .8f, 1, 1.1f, 1.4f, 2}) {
+            int height = TextAlignment.dockHeight(scale);
+            float gap = TextAlignment.dockGap(height - 55, scale);
+            float blue = 30 + gap + 1;
+            float orange = blue + TextAlignment.lineHeight(TextAlignment.dockQuestionSize(scale)) + gap - 2;
+            if (scale == 1) require(blue == 35 && orange == 58, "match Long with optical offsets");
+            require(gap >= 4 && orange + 2 * TextAlignment.lineHeight(TextAlignment.dockAnswerSize(scale))
+                <= height - 25, "two complete reply rows above the meter");
         }
         System.out.println("LUNA text edge alignment passed");
     }
