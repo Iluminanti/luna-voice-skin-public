@@ -112,8 +112,7 @@ The radar has one little detail I kept coming back to. The rings change with the
 
 - **Star Trek and LCARS** — the fictional design language that inspired this fan project.
 - [Kiosk Satellite voice-skin documentation](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/main/docs/voice-skins.md) — the host API and extension model.
-- Thanks to Jason Weyermars (snootched) for [LCARdS Voice Skin](https://github.com/snootched/lcards-ks-voice-skin). Its [classic LCARS frame](https://lcards.unimatrix01.ca/configuration/kiosk-satellite/voice-skin.html#presets) helped inspire LUNA’s layout.
-- [TheLCARS color reference](https://www.thelcars.com/colors.php) helped guide LUNA’s palette.
+- [TheLCARS](https://www.thelcars.com/colors.php) for the colour palette and [LCARdS Voice Skin](https://github.com/snootched/lcards-ks-voice-skin) for its classic LCARS frame — visual inspiration.
 - [JarvisOS](https://github.com/javedsaikia/JarvisOS), [HA Visualisations](https://github.com/anchorapp100/ha-visualisations), and the community [GLaDOS avatar](https://community.home-assistant.io/t/glados-ai-animation-a-card-synchs-voice-assistant-to-animated-glados/989474) — animation inspiration.
 - [Antonio typeface license](assets/antonio-ofl.txt) — the bundled font uses the SIL Open Font License.
 
