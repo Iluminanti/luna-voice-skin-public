@@ -218,20 +218,7 @@ final class LunaView extends View {
     private void drawTable(Canvas c, float x, float y, float width, float column, float dial,
                            float height, float heading, float labelSize, LunaPlugin.Frame f, long now) {
         float divider = x + column, right = x + width, bottom = y + height;
-        float centerX = x + column / 2, centerY = y + height / 2;
-        int gridCells = 12;
-        float radius = Math.max(0, dial - 1) / 2, pitch = radius * 2 / gridCells;
-        float gridLeft = centerX - radius, gridTop = centerY - radius;
-        c.save();
-        c.clipRect(x, y, divider, bottom);
-        int lattice = blend(backdrop, accent, .16f);
-        for (int i = 0; i <= gridCells; i++) {
-            float gridX = gridLeft + i * pitch, gridY = gridTop + i * pitch;
-            line(c, gridX, gridTop, gridX, gridTop + radius * 2, lattice, 1);
-            line(c, gridLeft, gridY, gridLeft + radius * 2, gridY, lattice, 1);
-        }
-        drawDial(c, centerX, centerY, radius, f, now, true);
-        c.restore();
+        drawRadar(c, x, y, dial, f, now);
         float rightWidth = width - column, cell = rightWidth / 3;
         float codeWidth = Math.min(rightWidth * .32f, Math.max(52, 5.2f * labelSize));
         float headingFont = Math.min(labelSize * 1.12f, heading * .61f);
@@ -331,26 +318,41 @@ final class LunaView extends View {
             alpha(mainColor, .75f * values), Paint.Align.LEFT, true, TEXT_TRACKING);
     }
 
-    private void drawDial(Canvas c, float x, float y, float r, LunaPlugin.Frame f, long now, boolean full) {
+    private void drawRadar(Canvas c, float x, float y, float dial, LunaPlugin.Frame f, long now) {
+        float centerX = x + dial / 2, centerY = y + dial / 2;
+        int gridCells = 12;
+        float radius = Math.max(0, dial - 1) / 2, pitch = radius * 2 / gridCells;
+        float gridLeft = centerX - radius, gridTop = centerY - radius;
+        c.save();
+        c.clipRect(x, y, x + dial, y + dial);
+        int lattice = blend(backdrop, accent, docked ? .27f : .16f);
+        for (int i = 0; i <= gridCells; i++) {
+            float gridX = gridLeft + i * pitch, gridY = gridTop + i * pitch;
+            line(c, gridX, gridTop, gridX, gridTop + radius * 2, lattice, 1);
+            line(c, gridLeft, gridY, gridLeft + radius * 2, gridY, lattice, 1);
+        }
+        drawDial(c, centerX, centerY, radius, f, now);
+        c.restore();
+    }
+
+    private void drawDial(Canvas c, float x, float y, float r, LunaPlugin.Frame f, long now) {
         long opening = Math.max(0, now - bootStart);
         float innerBoot = RadarMotion.boot(opening, 90, animate);
         float relayBoot = RadarMotion.boot(opening, 180, animate);
         float outerBoot = RadarMotion.boot(opening, 270, animate);
         boolean rxActive = "listening".equals(f.phase), txActive = "responding".equals(f.phase);
         boolean thinking = "processing".equals(f.phase);
-        if (full) {
-            float axis = r * .84f, centerGap = r * .17f;
-            int axisColor = alpha(accent, .54f);
-            float axisStroke = Math.max(.5f, r * .01f);
-            line(c, x - axis, y, x - centerGap, y, axisColor, axisStroke);
-            line(c, x + centerGap, y, x + axis, y, axisColor, axisStroke);
-            line(c, x, y - axis, x, y - centerGap, axisColor, axisStroke);
-            line(c, x, y + centerGap, x, y + axis, axisColor, axisStroke);
-            inkCaption(c, "RX", x - r * .92222f, y - r * .92222f, Math.max(6, r * .12222f) * f.textScale,
-                rxActive ? accent : alpha(accent, .50f), false);
-            inkCaption(c, "TX", x + r * .92222f, y - r * .92222f, Math.max(6, r * .12222f) * f.textScale,
-                txActive ? accent : alpha(accent, .50f), true);
-        }
+        float axis = r * .84f, centerGap = r * .17f;
+        int axisColor = alpha(accent, .54f);
+        float axisStroke = Math.max(.5f, r * .01f);
+        line(c, x - axis, y, x - centerGap, y, axisColor, axisStroke);
+        line(c, x + centerGap, y, x + axis, y, axisColor, axisStroke);
+        line(c, x, y - axis, x, y - centerGap, axisColor, axisStroke);
+        line(c, x, y + centerGap, x, y + axis, axisColor, axisStroke);
+        inkCaption(c, "RX", x - r * .92222f, y - r * .92222f, Math.max(6, r * .12222f) * f.textScale,
+            rxActive ? accent : alpha(accent, .50f), false);
+        inkCaption(c, "TX", x + r * .92222f, y - r * .92222f, Math.max(6, r * .12222f) * f.textScale,
+            txActive ? accent : alpha(accent, .50f), true);
         c.save();
         float voiceScale = animate ? 1 + radarMotion.breathing() + .045f * envelope : 1;
         c.scale(voiceScale, voiceScale, x, y);
@@ -612,17 +614,53 @@ final class LunaView extends View {
     }
 
     private void drawDocked(Canvas c, float w, float h, LunaPlugin.Frame f, long now) {
-        fill(alpha(backdrop, .94f));
-        rect.set(1, 1, w - 1, h - 1);
-        c.drawRoundRect(rect, 9, 9, paint);
-        line(c, 9, 1, w - 9, 1, accent, 2);
-        float rim = Math.min(h * .31f, w * .12f);
-        drawDial(c, rim + 12, h / 2, rim, f, now, false);
-        float left = rim * 2 + 23;
-        float size = Math.min(13 * f.textScale, (w - left) / 11f);
-        caption(c, "04-COM · " + status(f, now), left, size + 8, size, signal(f), Paint.Align.LEFT, true, TEXT_TRACKING);
-        drawDialog(c, left, size * 2 + 12, w - left - 12, h - 12,
-            Math.min(18 * f.textScale, h / 4.5f), size * .73f, f);
+        c.drawColor(backdrop);
+        float pad = Math.min(10, h / 14), right = w - pad, bottom = h - pad;
+        float dial = Math.min(h - 2 * pad, w * .32f);
+        drawRadar(c, pad, (h - dial) / 2, dial, f, now);
+        float left = dial + 2 * pad, width = right - left;
+        int color = signal(f);
+        String state = "listening".equals(f.phase) ? "LISTENING" : status(f, now);
+        float badge = Math.min(60, width * .32f);
+        float label = Math.min(12 * f.textScale, pad * 1.4f);
+        rectangle(c, left, pad, left + badge, 3 * pad, accent);
+        caption(c, "04-COM", left + badge / 2, 2 * pad,
+            fitCaption("04-COM", label, badge - pad, TEXT_TRACKING), backdrop, Paint.Align.CENTER, true, TEXT_TRACKING);
+        caption(c, state, right, 2 * pad, fitCaption(state, label, width - badge - pad, TEXT_TRACKING),
+            color, Paint.Align.RIGHT, true, TEXT_TRACKING);
+
+        float top = 3.5f * pad, textBottom = bottom - 2 * pad;
+        // Let descenders extend into the gap above the meter without resizing the text.
+        float limit = textBottom + .4f * pad;
+        float size = Math.min(20 * f.textScale, (textBottom - top) / 2.8f);
+        boolean hasAnswer = !f.answer.isEmpty();
+        float y = top;
+        if (!f.command.isEmpty()) {
+            float end = hasAnswer ? top + (textBottom - top) * .40f : limit;
+            y = command.draw(c, f.command, left, top, width, end, size * .8f, received, false, false) + pad / 2;
+        }
+        if (hasAnswer)
+            y = answer.draw(c, f.answer, left, y, width, limit, size, sent, f.streaming, true);
+        if (!f.tool.isEmpty() && limit - y >= label * 1.4f)
+            tool.draw(c, f.tool, left, y, width, limit, label, secondary, false, false);
+
+        // Fixed slots keep the rail still when the channel or number of digits changes.
+        String channel = f.dockChannel();
+        color = "TX".equals(channel) ? sent : received;
+        float meterSize = Math.min(label, 11 * f.textScale);
+        float barLeft = left + 16 + pad;
+        float barRight = right - 30 - pad;
+        meterSize = fitCaption("100%", meterSize, 30, TEXT_TRACKING);
+        meterSize = fitCaption("RX", meterSize, 16, TEXT_TRACKING);
+        float mid = bottom - pad;
+        caption(c, channel, left, mid, meterSize, color, Paint.Align.LEFT, true, TEXT_TRACKING);
+        boolean live = isVoice(f.phase) && f.level >= 0;
+        caption(c, live ? liveLevelText.percent(Math.round(envelope * 100)) : "—",
+            right, mid, meterSize, color, Paint.Align.RIGHT, true, TEXT_TRACKING);
+        if (barRight > barLeft) {
+            rectangle(c, barLeft, mid - 2, barRight, mid + 2, alpha(color, .21f));
+            if (live) rectangle(c, barLeft, mid - 2, barLeft + (barRight - barLeft) * envelope, mid + 2, color);
+        }
     }
 
     private void makeMark() {
@@ -753,18 +791,16 @@ final class LunaView extends View {
         private String text;
         private float size;
         private int width;
-        private boolean wasStreaming, wasRevealing;
-        private long readingSince;
-        private int pageHeight = -1;
-        private int[] pageLines = new int[] {0};
+        private final ReadingPages pages = new ReadingPages();
+        private boolean followedEnd;
 
         void reset() {
             reveal.reset();
             scroll.reset();
             text = null;
             layout = null;
-            wasStreaming = wasRevealing = false;
-            pageHeight = -1;
+            followedEnd = false;
+            pages.reset();
         }
 
         float draw(Canvas c, String value, float x, float y, float w, float bottom,
@@ -772,10 +808,12 @@ final class LunaView extends View {
             if (bottom <= y || w < 1) return y;
             int columns = Math.max(1, (int) w);
             if (!value.equals(text) || width != columns || size != textSize) {
-                if (text != null && !value.startsWith(text)) scroll.reset();
+                if (text != null && !value.startsWith(text)) {
+                    scroll.reset();
+                    followedEnd = false;
+                }
                 text = value;
-                readingSince = SystemClock.uptimeMillis();
-                pageHeight = -1;
+                pages.reset();
                 width = columns;
                 size = textSize;
                 paint.setTypeface(font);
@@ -788,42 +826,35 @@ final class LunaView extends View {
                     .setLineSpacing(extraLeading, 1f).build();
             }
             long now = SystemClock.uptimeMillis();
-            int visible = reveal.advance(value, now, animate);
+            int height = Math.max(1, (int) (bottom - y));
+            int end = Math.max(0, layout.getHeight() - height);
+            boolean overflow = paginate && end > 0;
+            int visible = reveal.advance(value, now, animate, overflow);
             boolean revealing = visible < value.length();
-            if (wasRevealing && !revealing) readingSince = now;
-            wasRevealing = revealing;
-            if (wasStreaming && !followEnd) readingSince = now;
-            wasStreaming = followEnd;
-            float offset = 0;
-            if (revealing) {
-                int line = layout.getLineForOffset(visible);
-                offset = Math.max(0, layout.getLineBottom(line) - (bottom - y));
-            } else if (followEnd) {
-                offset = Math.max(0, layout.getHeight() - (bottom - y));
-            } else if (paginate && layout.getHeight() > bottom - y) {
-                // Show each complete screenful in turn while the host holds the overlay.
-                int height = Math.max(1, (int) (bottom - y));
-                if (pageHeight != height) {
-                    pageHeight = height;
-                    int lines = layout.getLineCount();
-                    int[] starts = new int[lines];
-                    int pages = 1, firstLine = 0;
-                    while (firstLine < lines) {
-                        int next = Math.max(firstLine + 1,
-                            layout.getLineForVertical(layout.getLineTop(firstLine) + height));
-                        if (next >= lines) break;
-                        starts[pages++] = next;
-                        firstLine = next;
-                    }
-                    pageLines = java.util.Arrays.copyOf(starts, pages);
+            int target = 0;
+            boolean reading = overflow && !revealing && !followEnd;
+            if (revealing || followEnd) {
+                pages.reset();
+                followedEnd = true;
+                int line = layout.getLineForOffset(Math.max(0, visible - 1));
+                target = revealing ? Math.max(0, layout.getLineBottom(line) - height) : end;
+            } else if (reading) {
+                if (pages.needsLayout(height)) {
+                    int[] boundaries = new int[layout.getLineCount() + 1];
+                    for (int i = 0; i < boundaries.length; i++) boundaries[i] = layout.getLineTop(i);
+                    pages.layout(boundaries, height, followedEnd);
                 }
-                long elapsed = Math.max(0, now - readingSince);
-                if (!animate && pageLines.length > 1)
-                    nextChange = Math.min(nextChange, now + 4500 - elapsed % 4500);
-                int page = (int) ((elapsed / 4500) % pageLines.length);
-                offset = layout.getLineTop(pageLines[page]);
+                // A new reading cycle starts directly on page one, without reverse scrolling.
+                if (pages.advance(now)) scroll.reset();
+                target = pages.target(end);
+            } else if (!paginate && followedEnd) {
+                target = end;
             }
-            offset = scroll.advance(offset, now, animate);
+            float offset = scroll.advance(target, now, animate);
+            if (reading && offset == target) {
+                pages.settled(now);
+                if (!animate) nextChange = Math.min(nextChange, pages.deadline());
+            }
             paint.setColor(color);
             c.save();
             c.clipRect(x, y, x + w, bottom);

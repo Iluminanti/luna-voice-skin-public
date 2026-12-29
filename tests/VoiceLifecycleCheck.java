@@ -59,15 +59,18 @@ public final class VoiceLifecycleCheck {
         require(frame().rx == 82 && frame().phase.equals("listening")
             && frame().command.equals("Rozsvítíš v ateliéru?"), "new events win over snapshots");
         LunaPlugin.Frame listening = frame();
+        require("RX".equals(listening.dockChannel()), "listening uses RX");
         require(listening.nextLabelAt(listening.phaseAt) == listening.phaseAt + 50,
             "first RX tenth rounds at 50 ms");
         event("level", "level", .82);
         require(frame().sameContent(listening), "duplicate sample needs no redraw");
         event("state", "state", "processing");
+        require("RX".equals(frame().dockChannel()), "processing keeps RX");
         require(frame().level < 0 && frame().rx == 82, "phase clears instantaneous level only");
         require(frame().nextLabelAt(frame().openedAt + 1250) == frame().openedAt + 2000,
             "processing waits for the next link second");
         event("state", "state", "responding");
+        require("TX".equals(frame().dockChannel()), "responding uses TX");
         require(frame().processMillis >= 0 && frame().rxMillis >= 0, "completed phase timing recorded");
         event("text", "answer", "Hotovo.", "streaming", true);
         event("level", "level", .36);

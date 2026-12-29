@@ -79,7 +79,7 @@ The [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issu
 
 ## Build and test
 
-Source version: `1.1.50`
+Source version: `1.1.51`
 
 For contributors, use Java 17+, Android platform 35 and Android Build Tools. Set `ANDROID_HOME` and increment the manifest version before building a changed package.
 
@@ -101,6 +101,12 @@ For local testing, verify the checksum in `dist/` and use **Plugin Manager → D
 If a build or prepublication check fails, inspect the run and draft. A retry refuses an existing draft or tag. Resolve the cause and review any draft removal separately. A failure during or after publication requires checking the actual release state before retrying.
 
 </details>
+
+## What’s new in 1.1.51
+
+- **Docked** now has a larger radar on a square grid, with the channel badge on the left and the current state on the right. The level bar and percentage stay in place as RX switches to TX.
+- **Long replies** in Full and Docked appear at a steadier pace. Once the last line settles, you have 4.5 seconds to read it before the first page returns, provided Kiosk Satellite keeps the overlay open.
+- **Pagination** skips the extra page that used to repeat the final line. With system animations off, you can read each page without scrolling.
 
 ## The story
 

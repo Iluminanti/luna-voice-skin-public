@@ -319,6 +319,10 @@ public class LunaPlugin implements KioskPlugin {
         final int rx, tx;
         final long openedAt, phaseAt, rxMillis, txMillis, processMillis;
 
+        String dockChannel() {
+            return "responding".equals(phase) || ("idle".equals(phase) && !answer.isEmpty()) ? "TX" : "RX";
+        }
+
         boolean sameContent(Frame other) {
             return mode.equals(other.mode) && phase.equals(other.phase) && command.equals(other.command)
                 && answer.equals(other.answer) && tool.equals(other.tool) && streaming == other.streaming

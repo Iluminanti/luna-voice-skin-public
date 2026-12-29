@@ -16,6 +16,10 @@ final class TextReveal {
     void reset() { source = ""; visible = 0; remaining = 0; last = -1; bufferStarted = -1; primed = false; credit = 0; }
 
     int advance(String value, long now, boolean animate) {
+        return advance(value, now, animate, false);
+    }
+
+    int advance(String value, long now, boolean animate, boolean multiPage) {
         boolean wasComplete = visible >= source.length();
         boolean hasNewText = false;
         if (value != source && !value.equals(source)) {
@@ -50,7 +54,7 @@ final class TextReveal {
         long elapsed = Math.max(0, now - last);
         last = now;
         if (remaining == 0) { credit = 0; return visible; }
-        float speed = Math.max(BASE_CODEPOINTS_PER_SECOND, remaining / TARGET_BACKLOG_SECONDS);
+        float speed = multiPage ? BASE_CODEPOINTS_PER_SECOND : Math.max(BASE_CODEPOINTS_PER_SECOND, remaining / TARGET_BACKLOG_SECONDS);
         credit += elapsed * speed / 1000.0;
         // A large backlog must catch up without paying for each punctuation mark.
         if (credit >= remaining + 4 && remaining > 100) {
