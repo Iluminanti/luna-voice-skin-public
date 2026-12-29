@@ -4,11 +4,23 @@ Talking to your home is cool. Talking to your starship is even cooler. 🖖
 
 **LUNA gives Kiosk Satellite a voice display inspired by Star Trek.** Your question appears in blue, the answer in orange. The radar responds to the conversation. You can use it with any dashboard.
 
+<p align="center"><a href="https://iluminanti.github.io/luna-voice-skin-public/preview/"><img src="assets/voice-skin.png" width="640" alt="LUNA showing a simulated question and answer about the atelier temperature"></a></p>
+
 **[Try the silent demo](https://iluminanti.github.io/luna-voice-skin-public/preview/)** · [Latest release](https://github.com/Iluminanti/luna-voice-skin-public/releases/latest) · [How it works](#how-it-works)
 
 ## What is LUNA?
 
 A full-screen or docked skin for **Android 7.0+** and **Kiosk Satellite 2026.11.14+**. Kiosk Satellite handles voice recognition and playback through your configured assistant. LUNA displays the conversation without storing it or making network requests.
+
+### Radar and telemetry
+
+In full screen, blue pulses travel inward as LUNA listens. The rings change pattern during processing, then orange pulses travel outward as the assistant replies. With **Reactive** enabled, the radar also responds to audio levels.
+
+The **COM LINK** panel shows six readings for each conversation.
+
+- **RX PEAK** and **TX PEAK** show the highest relative audio levels for your voice and the reply.
+- **RX TIME** and **TX TIME** show how long the assistant spent listening and responding.
+- **LINK TIME** shows the total elapsed time. **PROCESS** shows how long the assistant spent processing your request.
 
 ## Installation
 
@@ -40,8 +52,6 @@ If a developer ZIP is already installed, Kiosk may require removing that local i
 
 ## Try the design
 
-<p align="center"><a href="https://iluminanti.github.io/luna-voice-skin-public/preview/"><img src="assets/voice-skin.png" width="640" alt="LUNA showing a simulated question and answer about the atelier temperature"></a></p>
-
 [Replay the conversation](https://iluminanti.github.io/luna-voice-skin-public/preview/) or open `preview/index.html` locally. Choose **Simulate Voice**. The silent demo uses fictional dialogue and audio levels. No Home Assistant connection is needed.
 
 [Full portrait preview](docs/luna-browser-design-preview.jpg) · [Radar icon](assets/icon.png)
@@ -63,6 +73,9 @@ The [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issu
 - [Native view](src/local/luna/LunaView.java), [radar timing](src/local/luna/RadarMotion.java), and [host integration](src/local/luna/LunaPlugin.java)
 - [Plugin manifest and capabilities](kiosk-satellite-plugin.json)
 - [Lifecycle test](tests/VoiceLifecycleCheck.java) and [radar timing test](tests/RadarMotionCheck.java)
+
+<details>
+<summary><strong>For developers · Build, test and publish a release</strong></summary>
 
 ## Build and test
 
@@ -87,6 +100,8 @@ For local testing, verify the checksum in `dist/` and use **Plugin Manager → D
 
 If a build or prepublication check fails, inspect the run and draft. A retry refuses an existing draft or tag. Resolve the cause and review any draft removal separately. A failure during or after publication requires checking the actual release state before retrying.
 
+</details>
+
 ## The story
 
 The radar has one little detail I kept coming back to. The rings change with the conversation, but the heartbeat in the centre stays orange. Watch the centre when the question turns into an answer.
@@ -97,7 +112,8 @@ The radar has one little detail I kept coming back to. The rings change with the
 
 - **Star Trek and LCARS** — the fictional design language that inspired this fan project.
 - [Kiosk Satellite voice-skin documentation](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/main/docs/voice-skins.md) — the host API and extension model.
-- [TheLCARS color reference](https://www.thelcars.com/colors.php) and the [LCARS community voice skin](https://lcards.unimatrix01.ca/configuration/kiosk-satellite/voice-skin.html#presets) — visual references.
+- Thanks to Jason Weyermars (snootched) for [LCARdS Voice Skin](https://github.com/snootched/lcards-ks-voice-skin). Its [classic LCARS frame](https://lcards.unimatrix01.ca/configuration/kiosk-satellite/voice-skin.html#presets) helped inspire LUNA’s layout.
+- [TheLCARS color reference](https://www.thelcars.com/colors.php) helped guide LUNA’s palette.
 - [JarvisOS](https://github.com/javedsaikia/JarvisOS), [HA Visualisations](https://github.com/anchorapp100/ha-visualisations), and the community [GLaDOS avatar](https://community.home-assistant.io/t/glados-ai-animation-a-card-synchs-voice-assistant-to-animated-glados/989474) — animation inspiration.
 - [Antonio typeface license](assets/antonio-ofl.txt) — the bundled font uses the SIL Open Font License.
 
