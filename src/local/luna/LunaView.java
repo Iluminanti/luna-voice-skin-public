@@ -14,6 +14,9 @@ import android.graphics.Typeface;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.Layout;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.LineHeightSpan;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.view.View;
@@ -629,18 +632,30 @@ final class LunaView extends View {
         caption(c, state, right, 2 * pad, fitCaption(state, label, width - badge - pad, TEXT_TRACKING),
             color, Paint.Align.RIGHT, true, TEXT_TRACKING);
 
-        float top = 3.5f * pad, textBottom = bottom - 2 * pad;
-        // Let descenders extend into the gap above the meter without resizing the text.
-        float limit = textBottom + .4f * pad;
-        float size = Math.min(20 * f.textScale, (textBottom - top) / 2.8f);
+        float size = Math.min(18 * f.textScale, 2.67f * pad);
+        float questionSize = Math.min(15 * f.textScale, 2.2f * pad);
         boolean hasAnswer = !f.answer.isEmpty();
+        float top = 3 * pad, limit = bottom - 1.5f * pad;
         float y = top;
         if (!f.command.isEmpty()) {
-            float end = hasAnswer ? top + (textBottom - top) * .40f : limit;
-            y = command.draw(c, f.command, left, top, width, end, size * .8f, received, false, false) + pad / 2;
+            int questionHeight = TextAlignment.lineHeight(questionSize);
+            int row = TextAlignment.lineHeight(size);
+            int capacity = Math.max(1, (int) (limit - top - questionHeight) / row);
+            // Reserve the reply slot while listening. Measure the complete reply, never its animated prefix.
+            int lines = hasAnswer && !f.streaming ? answer.prepare(f.answer, width, size).getLineCount() : capacity;
+            int replyHeight = Math.min(capacity, lines) * row;
+            float gap = TextAlignment.dockGap(limit - top, questionHeight, replyHeight);
+            y += gap;
+            float end = hasAnswer ? y + questionHeight : limit;
+            y = command.draw(c, f.command, left, y, width, end, questionSize, received, false, false);
+            if (hasAnswer) y = end + gap;
         }
-        if (hasAnswer)
+        if (hasAnswer) {
+            c.save();
+            c.translate(0, -1);
             y = answer.draw(c, f.answer, left, y, width, limit, size, sent, f.streaming, true);
+            c.restore();
+        }
         if (!f.tool.isEmpty() && limit - y >= label * 1.4f)
             tool.draw(c, f.tool, left, y, width, limit, label, secondary, false, false);
 
@@ -783,7 +798,15 @@ final class LunaView extends View {
         c.restore();
     }
 
-    private final class Readout {
+    private final class Readout implements LineHeightSpan {
+        private int row, baseline;
+
+        @Override public void chooseHeight(CharSequence s, int start, int end, int spanStart,
+                                           int v, Paint.FontMetricsInt fm) {
+            fm.top = fm.ascent = -baseline;
+            fm.bottom = fm.descent = row - baseline;
+        }
+
         private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final TextReveal reveal = new TextReveal();
         private final SmoothScroll scroll = new SmoothScroll();
@@ -803,9 +826,7 @@ final class LunaView extends View {
             pages.reset();
         }
 
-        float draw(Canvas c, String value, float x, float y, float w, float bottom,
-                   float textSize, int color, boolean followEnd, boolean paginate) {
-            if (bottom <= y || w < 1) return y;
+        StaticLayout prepare(String value, float w, float textSize) {
             int columns = Math.max(1, (int) w);
             if (!value.equals(text) || width != columns || size != textSize) {
                 if (text != null && !value.startsWith(text)) {
@@ -819,14 +840,22 @@ final class LunaView extends View {
                 paint.setTypeface(font);
                 paint.setLetterSpacing(TEXT_TRACKING);
                 paint.setTextSize(size);
-                float naturalHeight = paint.descent() - paint.ascent();
-                float extraLeading = Math.max(0, textSize * 1.25f - naturalHeight);
-                layout = StaticLayout.Builder.obtain(value, 0, value.length(), paint, width)
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false)
-                    .setLineSpacing(extraLeading, 1f).build();
+                row = TextAlignment.lineHeight(size);
+                baseline = TextAlignment.lineBaseline(size);
+                SpannableString lines = new SpannableString(value);
+                lines.setSpan(this, 0, lines.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                layout = StaticLayout.Builder.obtain(lines, 0, lines.length(), paint, width)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).build();
             }
+            return layout;
+        }
+
+        float draw(Canvas c, String value, float x, float y, float w, float bottom,
+                   float textSize, int color, boolean followEnd, boolean paginate) {
+            if (bottom <= y || w < 1) return y;
+            prepare(value, w, textSize);
             long now = SystemClock.uptimeMillis();
-            int height = Math.max(1, (int) (bottom - y));
+            int height = TextAlignment.viewport(Math.max(1, (int) (bottom - y + .001f)), row);
             int end = Math.max(0, layout.getHeight() - height);
             boolean overflow = paginate && end > 0;
             int visible = reveal.advance(value, now, animate, overflow);
@@ -857,7 +886,7 @@ final class LunaView extends View {
             }
             paint.setColor(color);
             c.save();
-            c.clipRect(x, y, x + w, bottom);
+            c.clipRect(x, y, x + w, y + height);
             c.translate(x, y - offset);
             if (revealing) {
                 int line = layout.getLineForOffset(visible);
@@ -879,7 +908,7 @@ final class LunaView extends View {
                 layout.draw(c);
             }
             c.restore();
-            return Math.min(bottom, y + layout.getHeight());
+            return y + Math.min(height, layout.getHeight());
         }
     }
 }

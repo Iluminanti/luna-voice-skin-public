@@ -79,7 +79,7 @@ The [device report](https://github.com/jxlarrea/kiosk-satellite/issues/1999#issu
 
 ## Build and test
 
-Source version: `1.1.51`
+Source version: `1.1.52`
 
 For contributors, use Java 17+, Android platform 35 and Android Build Tools. Set `ANDROID_HOME` and increment the manifest version before building a changed package.
 
@@ -101,6 +101,11 @@ For local testing, verify the checksum in `dist/` and use **Plugin Manager → D
 If a build or prepublication check fails, inspect the run and draft. A retry refuses an existing draft or tag. Resolve the cause and review any draft removal separately. A failure during or after publication requires checking the actual release state before retrying.
 
 </details>
+
+## What’s new in 1.1.52
+
+- **Full and Docked** now use a fixed baseline for each text size, with room for accents and descenders. Long replies scroll in whole lines.
+- **Docked** uses slightly smaller text and more space between the question and reply. The orange reply sits one pixel higher. The radar, status and RX/TX meter stay in place.
 
 ## What’s new in 1.1.51
 

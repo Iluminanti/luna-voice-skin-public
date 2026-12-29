@@ -385,9 +385,10 @@
     grid-row: 4; min-height: 0; overflow: auto; box-sizing: border-box;
     width: 100%; font-size: clamp(20px, min(5.15vi, 6dvh), 48px);
     padding-block: clamp(16px, 3.2dvh, 38px) 8px; scrollbar-width: thin; scrollbar-color: var(--grid-stroke) #000;
-    line-height: 1.25; letter-spacing: .01em; overflow-wrap: anywhere;
+    line-height: 1.4; letter-spacing: .01em; overflow-wrap: anywhere;
   }
-  .transcript p { margin: 0; white-space: pre-wrap; }
+  /* Align the Antonio ink envelope (Ů to comma) with the row centre. */
+  .transcript p { position: relative; top: -.036em; margin: 0; white-space: pre-wrap; }
   .transcript p + p { margin-top: .75em; }
   .transcript p[hidden] { display: none; }
   .transcript p:not([hidden]):not(.answer) { animation: readout-appear 360ms steps(24, end) both; }
@@ -1133,8 +1134,9 @@
   const show = () => receive('voice.overlay', {overlay: 'full'});
   const close = () => receive('voice.overlay', {overlay: 'hidden'});
   const state = value => receive('voice.state', {state: value});
-  const question = 'Computer, what’s the temperature in the atelier?';
-  const reply = 'The atelier is currently 21.8 degrees.';
+  const typeSample = new URLSearchParams(location.search).has('type');
+  const question = typeSample ? 'Jak je dnes v ateliéru?' : 'Computer, what’s the temperature in the atelier?';
+  const reply = typeSample ? 'U jižního okna je 21,8 °C.\nVlhkost u begónií je 58 %.' : 'The atelier is currently 21.8 degrees.';
   const words = (value, streaming = false) => receive('voice.text', {command: question, answer: value, streaming});
 
   function showPreview() {
@@ -1169,7 +1171,7 @@
       return;
     }
     at(2400, () => { state('processing'); words(''); });
-    at(3950, () => { state('responding'); words('The atelier is currently', true); });
+    at(3950, () => { state('responding'); words(typeSample ? reply.split('\n')[0] : 'The atelier is currently', true); });
     at(4450, () => words(reply));
     if (mode === 'turn') {
       const levels = [.21, .53, .78, .44, .16, .37, .64, .29, .12, 0];
